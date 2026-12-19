@@ -1,4 +1,4 @@
-/* Kit comune delle app (PWA): schermata d'accesso, attesa, avviso «dati nuovi». Sopra lg.css, con i suoi token.
+/* Kit comune delle app (PWA): schermata d'accesso, attesa, avviso «dati nuovi», tira per aggiornare. Sopra lg.css, con i suoi token.
    NON si modifica dentro un progetto: copia canonica in template/pwa/. */
 .bloccata #bar,.bloccata #vnav,.bloccata #main,.bloccata #reg{display:none!important}
 .attesa body::after{content:"Scarico i dati da GitHub…";position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.9375rem;z-index:5}
@@ -21,8 +21,16 @@
 .acc-d p{margin:6px 0 0;color:var(--muted)}
 .app-esci{margin-top:10px;color:var(--tint-t);font-size:.75rem;text-decoration:underline;text-underline-offset:2px;padding:6px 8px}
 .app-avviso{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:12px;
-  max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:var(--r-ctl);box-shadow:var(--sh-f);font-size:.875rem;color:var(--ink)}
+  width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:var(--r-ctl);box-shadow:var(--sh-f);font-size:.875rem;color:var(--ink)}
 .app-avviso button{flex:none;height:34px;padding:0 14px;border-radius:var(--r-ctl);background:var(--tint-c);color:var(--on-tint);font-weight:600;font-size:.8125rem}
 .anim .app-avviso{animation:appAvviso .35s var(--ease) both}
 @keyframes appAvviso{from{opacity:0;transform:translate(-50%,-8px)}}
-@media (prefers-reduced-motion:reduce){.app-avviso{animation:none!important}}
+.app-tira{position:fixed;z-index:61;left:50%;top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;
+  padding:8px 16px 8px 12px;border-radius:999px;box-shadow:var(--sh-f);font-size:.8125rem;font-weight:600;color:var(--ink);white-space:nowrap;
+  transform:translate(-50%,-140%);opacity:0;pointer-events:none}
+.app-tira svg{width:20px;height:20px;flex:none;color:var(--tint-t);transition:transform .2s var(--ease)}
+.app-tira.pronto svg{transform:rotate(180deg)}
+.app-tira.va{transition:transform .28s var(--ease),opacity .28s var(--ease)}
+.app-tira.carica svg{animation:appGira .8s linear infinite}
+@keyframes appGira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.app-avviso{animation:none!important}.app-tira,.app-tira svg{transition:none!important;animation:none!important}}
