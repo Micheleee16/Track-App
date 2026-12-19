@@ -1,0 +1,33 @@
+{
+ "name": "Entrate e Uscite",
+ "short_name": "Entrate e Uscite",
+ "description": "Entrate e uscite per anno e mese, categorie e saldo.",
+ "lang": "it",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f2f2f7",
+ "theme_color": "#5856d6",
+ "icons": [
+  {
+   "src": "icona-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icona-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icona-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

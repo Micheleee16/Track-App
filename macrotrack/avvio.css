@@ -1,0 +1,28 @@
+/* Kit comune delle app (PWA): schermata d'accesso, attesa, avviso «dati nuovi». Sopra lg.css, con i suoi token.
+   NON si modifica dentro un progetto: copia canonica in template/pwa/. */
+.bloccata #bar,.bloccata #vnav,.bloccata #main,.bloccata #reg{display:none!important}
+.attesa body::after{content:"Scarico i dati da GitHub…";position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.9375rem;z-index:5}
+.accesso{position:relative;z-index:2;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.acc{width:100%;max-width:420px;padding:28px 24px 22px;text-align:left}
+.acc-m .mark{width:56px;height:56px;border-radius:15px;margin:0 0 14px}
+.acc-m .mark svg{width:30px;height:30px}
+.acc h1{margin:0 0 6px;font-size:1.75rem;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.acc-s{margin:0 0 18px;color:var(--ink-2);font-size:.9375rem}
+.acc label{display:block;font-size:.8125rem;font-weight:600;color:var(--muted);margin:0 0 6px}
+.acc input{box-sizing:border-box;width:100%;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--opaque-2);font-size:1rem;font-family:ui-monospace,"SF Mono",Menlo,monospace}
+.acc input:focus{outline:2.5px solid var(--tint);outline-offset:1px}
+.acc-e{min-height:1.2em;margin:8px 0 10px;color:var(--neg);font-size:.8125rem}
+.acc-b{width:100%;height:48px;border-radius:var(--r-ctl);background:var(--tint-c);color:var(--on-tint);font-weight:600;font-size:1rem}
+.acc-b:disabled{opacity:.6;cursor:default}
+.acc-d{margin-top:18px;font-size:.8125rem;color:var(--ink-2)}
+.acc-d summary{cursor:pointer;color:var(--tint-t);font-weight:600;padding:4px 0}
+.acc-d ol{padding-left:1.2em;margin:8px 0}
+.acc-d li{margin:4px 0}
+.acc-d p{margin:6px 0 0;color:var(--muted)}
+.app-esci{margin-top:10px;color:var(--tint-t);font-size:.75rem;text-decoration:underline;text-underline-offset:2px;padding:6px 8px}
+.app-avviso{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:12px;
+  max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:var(--r-ctl);box-shadow:var(--sh-f);font-size:.875rem;color:var(--ink)}
+.app-avviso button{flex:none;height:34px;padding:0 14px;border-radius:var(--r-ctl);background:var(--tint-c);color:var(--on-tint);font-weight:600;font-size:.8125rem}
+.anim .app-avviso{animation:appAvviso .35s var(--ease) both}
+@keyframes appAvviso{from{opacity:0;transform:translate(-50%,-8px)}}
+@media (prefers-reduced-motion:reduce){.app-avviso{animation:none!important}}

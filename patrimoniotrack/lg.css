@@ -1,0 +1,246 @@
+/* Kit comune delle dashboard di Tracker, versione 2 «Sistema» (10/12/2026), rifatto da zero.
+   NON si modifica dentro un progetto: la copia canonica è template/lg/lg.css e `python3 template/lg/applica.py`
+   la ricopia identica in ogni progetto (scripts/lg.css); verifica.py controlla che coincidano.
+   Idea (come iOS e iPadOS 26): fondo di sistema neutro (grigio chiaro di giorno, nero di notte), contenuti su schede
+   piene e leggibili, vetro «Liquid Glass» SOLO per lo strato di navigazione che galleggia sopra i contenuti (barra in
+   alto quando si scorre, pulsanti, dock delle schede, fogli, tooltip). Colori di sistema Apple; ogni progetto ha un solo
+   colore d'accento (--tint; --tint-t per il testo; --tint-c e --on-tint per un riempimento con testo sopra, contrasto
+   almeno 4,5:1) e i colori dei suoi dati. Tipografia SF: titoli grandi, cifre
+   tabulari, numeri grandi in SF Rounded. Movimenti a molla, brevi, spenti con prefers-reduced-motion. */
+
+:root{color-scheme:light;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter",system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--rounded:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;
+--tint:#007aff;--tint-t:#0062cc;--tint-w:rgba(0,122,255,.10);--tint-c:var(--tint-t);--on-tint:#fff;
+--ink:#000;--ink-2:#3c3c43;--muted:#6c6c70;--faint:#8e8e93;
+--pos:#248a3d;--neg:#d70015;--warn:#c93400;
+--base:#f2f2f7;--opaque:#fff;--opaque-2:#f2f2f7;
+--g:#fff;--g-hi:#fff;--g-lo:rgba(118,118,128,.12);--g-on:#fff;
+--line:rgba(60,60,67,.13);--line-2:rgba(60,60,67,.24);--wash:rgba(118,118,128,.12);--fill:rgba(118,118,128,.2);
+--mat:rgba(250,250,252,.72);--mat-line:rgba(0,0,0,.06);--mat-hi:rgba(255,255,255,.95);--lensbg:rgba(118,118,128,.15);
+--sh:0 .5px 1px rgba(0,0,0,.04),0 4px 18px -10px rgba(0,0,0,.10);
+--sh-f:0 12px 32px -10px rgba(0,0,0,.20),0 2px 6px rgba(0,0,0,.06);
+--bf:blur(22px) saturate(190%);
+--mark:linear-gradient(180deg,color-mix(in srgb,var(--tint) 78%,#fff),var(--tint));
+--r-hero:26px;--r-card:22px;--r-item:14px;--r-ctl:99px;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:32px;
+--spring:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.34,1.32,.64,1);--ease:cubic-bezier(.25,.1,.25,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--tint:#0a84ff;--tint-t:#409cff;--tint-w:rgba(10,132,255,.16);--tint-c:var(--tint);--on-tint:#fff;
+--ink:#fff;--ink-2:#d1d1d6;--muted:#98989f;--faint:#636366;
+--pos:#30d158;--neg:#ff453a;--warn:#ff9f0a;
+--base:#000;--opaque:#1c1c1e;--opaque-2:#2c2c2e;
+--g:#1c1c1e;--g-hi:#1c1c1e;--g-lo:rgba(118,118,128,.24);--g-on:#636366;
+--line:rgba(84,84,88,.48);--line-2:rgba(84,84,88,.8);--wash:rgba(118,118,128,.24);--fill:rgba(118,118,128,.36);
+--mat:rgba(28,28,30,.66);--mat-line:rgba(255,255,255,.09);--mat-hi:rgba(255,255,255,.16);--lensbg:rgba(255,255,255,.13);
+--sh:none;--sh-f:0 12px 36px -10px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.45)}}
+:root[data-theme="dark"]{color-scheme:dark;
+--tint:#0a84ff;--tint-t:#409cff;--tint-w:rgba(10,132,255,.16);--tint-c:var(--tint);--on-tint:#fff;
+--ink:#fff;--ink-2:#d1d1d6;--muted:#98989f;--faint:#636366;
+--pos:#30d158;--neg:#ff453a;--warn:#ff9f0a;
+--base:#000;--opaque:#1c1c1e;--opaque-2:#2c2c2e;
+--g:#1c1c1e;--g-hi:#1c1c1e;--g-lo:rgba(118,118,128,.24);--g-on:#636366;
+--line:rgba(84,84,88,.48);--line-2:rgba(84,84,88,.8);--wash:rgba(118,118,128,.24);--fill:rgba(118,118,128,.36);
+--mat:rgba(28,28,30,.66);--mat-line:rgba(255,255,255,.09);--mat-hi:rgba(255,255,255,.16);--lensbg:rgba(255,255,255,.13);
+--sh:none;--sh-f:0 12px 36px -10px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.45)}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--base);scroll-padding-top:76px}
+body{margin:0;background:var(--base);color:var(--ink);font:400 15px/1.47 var(--font);letter-spacing:-.006em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+font-feature-settings:"tnum" 1;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));min-height:100vh;overflow-x:clip}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}ul,ol{padding:0;list-style:none}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;border:0;background:none;padding:0}
+a{color:var(--tint-t)}
+:focus-visible{outline:2.5px solid var(--tint);outline-offset:2px;border-radius:10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+svg{display:block}
+
+/* ---------- fondo: colore di sistema con un velo dell'accento in alto (niente macchie) ---------- */
+.wp{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(130% 46% at 50% -12%,var(--tint-w),transparent 70%),var(--base)}
+.wp i{display:none}
+
+/* ---------- superfici ---------- */
+/* .gl nel contenuto è una scheda piena; il vetro vero è solo per barra, pulsanti della barra, dock, fogli e tooltip */
+.gl{position:relative;background:var(--opaque);box-shadow:var(--sh)}
+.gl-lo{background:var(--wash)}
+.mat,.bar .nav,.bar .ib,.dock,.sheet,#tip{background:var(--mat);-webkit-backdrop-filter:var(--bf);backdrop-filter:var(--bf);
+box-shadow:var(--sh-f),inset 0 .5px 0 var(--mat-hi),inset 0 0 0 .5px var(--mat-line)}
+
+/* ---------- barra in alto: trasparente sopra il titolo grande, vetro quando si scorre ---------- */
+#sentinella{position:absolute;top:0;left:0;width:1px;height:12px;pointer-events:none}
+.bar{position:sticky;top:0;z-index:30;max-width:1120px;margin:0 auto;padding:max(8px,env(safe-area-inset-top,0px)) 0 8px;min-height:60px;
+display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.bar.gl{background:none;box-shadow:none;border-radius:0}
+.bar::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);
+background:var(--mat);-webkit-backdrop-filter:var(--bf);backdrop-filter:var(--bf);box-shadow:inset 0 -.5px 0 var(--mat-line);opacity:0;transition:opacity .3s var(--ease)}
+.bar.scrolled::before{opacity:1}
+.brand{grid-column:1;justify-self:start;display:flex;align-items:center;gap:10px;min-width:0;color:var(--ink);text-decoration:none}
+.mark{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;background:var(--mark);
+box-shadow:inset 0 .5px 0 rgba(255,255,255,.45),0 1px 3px rgba(0,0,0,.18)}
+.mark svg{width:19px;height:19px}
+.brand-t{font-size:1.0625rem;font-weight:650;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-t{grid-column:2;font-size:1.0625rem;font-weight:650;letter-spacing:-.02em;white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .35s var(--spring)}
+.bar.scrolled .bar-t{opacity:1;transform:none}
+@media (max-width:819px){.brand-t{display:none}}
+/* titolo nella barra, a scelta del progetto (scelta dell'utente dell'11/12/2026 per MacroTrack): .bar.titolata; accanto al marchio il titolo della vista (#lt-h)
+   e sotto l'occhiello (#lt-k), al posto del nome, del titolo grande e del titolo piccolo; come i sottotitoli della barra di iOS 26 */
+.bar.titolata{grid-template-columns:minmax(0,1fr) auto auto}
+.brand-h{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.brand-h .lt-h{margin:0;font-size:1.0625rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-h .lt-k{font-size:.8125rem;font-weight:500;letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-h .lt-k::first-letter{text-transform:uppercase}
+.bar.titolata ~ .wrap{padding-top:8px}
+@media (min-width:820px){.brand-h .lt-h{font-size:1.25rem;letter-spacing:-.022em}
+body:has(.dock.alto) .bar.titolata .brand{max-width:calc(min(100vw - 32px,1120px)/2 - 152px)}}
+.nav{grid-column:2;display:flex;align-items:center;justify-content:center;gap:2px;min-width:0;padding:3px;border-radius:99px}
+.nav:empty{display:none}
+.nb{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:background .2s,transform .35s var(--bounce)}
+.nb svg{width:17px;height:17px}
+.nb:hover:not(:disabled){background:var(--wash)}.nb:active:not(:disabled){transform:scale(.88)}
+.nb:disabled{opacity:.3;cursor:default}
+.per{display:flex;align-items:center;gap:6px;min-width:0;max-width:320px;min-height:36px;padding:2px 12px;border-radius:99px;transition:background .2s,transform .35s var(--bounce)}
+.per:hover{background:var(--wash)}.per:active{transform:scale(.97)}
+.per-t{display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.15}
+.per-t b{font-size:.9375rem;font-weight:650;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.per-t small{font-size:.6875rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.per>svg{width:13px;height:13px;color:var(--muted);flex:none;transition:transform .4s var(--spring)}
+.per[aria-expanded="true"]>svg{transform:rotate(180deg)}
+.acts{grid-column:3;justify-self:end;display:flex;align-items:center;gap:8px}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:transform .35s var(--bounce)}
+.ib:active{transform:scale(.9)}
+.ib svg{width:19px;height:19px}
+.ib .sole{display:none}
+:root[data-theme="dark"] .ib .luna{display:none}:root[data-theme="dark"] .ib .sole{display:inline}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ib .luna{display:none}:root:not([data-theme="light"]) .ib .sole{display:inline}}
+
+/* ---------- pagina ---------- */
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:2px 0 140px;display:flex;flex-direction:column;gap:16px}
+.pan{display:flex;flex-direction:column;gap:16px;min-width:0}
+/* titolo grande (Large Title): occhiello in alto, titolo; la barra mostra il titolo piccolo quando si scorre */
+.lt{padding:2px 4px 4px;min-width:0}
+.lt-k,.ctx-t{font-size:.8125rem;font-weight:600;color:var(--muted);letter-spacing:.01em}
+.lt-k{text-transform:uppercase}
+.ctx-t b{color:var(--ink);font-weight:600}
+.lt-h,.ptitle h1{font-size:2.125rem;font-weight:700;letter-spacing:.003em;line-height:1.12;margin-top:2px}
+@media (min-width:820px){.lt-h,.ptitle h1{font-size:2.5rem;letter-spacing:-.012em}}
+.ptitle{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ctx{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:0 4px}
+.ctx-l{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 4px 0}
+.sec-h h2{font-size:1.375rem;font-weight:700;letter-spacing:-.01em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:1000px){.cols{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+
+/* ---------- schede di contenuto ---------- */
+.card{border-radius:var(--r-card);padding:16px 18px 18px;min-width:0}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-bottom:14px}
+.card-h h2,.card-h h3{font-size:1.1875rem;font-weight:700;letter-spacing:-.015em;line-height:1.25}
+.sub{font-size:.8125rem;color:var(--muted);margin-top:2px}
+.eyebrow,.fl{font-size:.8125rem;font-weight:600;letter-spacing:.01em;color:var(--muted)}
+.fl{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}
+.hero{border-radius:var(--r-hero);padding:20px 20px 18px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.hero-v{font:700 clamp(2.75rem,12vw,4.75rem)/1.02 var(--rounded);letter-spacing:-.025em;margin-top:2px;white-space:nowrap}
+.hero-v.neg{color:var(--neg)}
+.hero-s{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:.9375rem;color:var(--ink-2);min-height:22px}
+@media (min-width:820px){.hero{padding:26px 28px 24px}.card{padding:20px 22px 22px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;font-size:.8125rem;color:var(--ink-2)}
+.legend:empty{display:none}
+.vuoto{padding:30px 12px;text-align:center;color:var(--muted);font-size:.9375rem}
+.vuoto-m{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:100%;padding:12px 16px;border-radius:var(--r-item);color:var(--ink-2);font-size:.875rem;background:var(--wash)}
+.hint{font-size:.8125rem;color:var(--muted)}
+.pie{text-align:center;font-size:.75rem;color:var(--faint);padding:8px 12px 0}
+.link{color:var(--tint-t);font-weight:600;font-size:.875rem;min-height:32px;padding:0 4px}
+.link:active{opacity:.6}
+.meter{display:block;height:8px;border-radius:99px;background:var(--wash);overflow:hidden}
+.meter i{display:block;height:100%;width:var(--w,0);border-radius:99px;background:var(--tint);transition:width .9s var(--spring)}
+.more{display:block;width:100%;margin-top:12px;min-height:44px;border-radius:12px;font-weight:600;font-size:.9375rem;color:var(--tint-t);background:var(--wash);transition:opacity .2s,transform .35s var(--bounce)}
+.more:active{transform:scale(.98);opacity:.7}
+
+/* ---------- controlli ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 14px;border-radius:99px;font-size:.875rem;font-weight:590;color:var(--ink);background:var(--wash);
+white-space:nowrap;transition:background .2s,color .2s,transform .35s var(--bounce)}
+.chip:hover{background:var(--fill)}
+.chip:active{transform:scale(.95)}
+.chip svg{width:15px;height:15px}
+.chip.sel,.chip[aria-pressed="true"]{background:var(--tint-c);color:var(--on-tint)}
+.seg{position:relative;display:inline-flex;padding:2px;border-radius:99px;background:var(--wash);max-width:100%}
+.seg .thumb{position:absolute;left:0;top:2px;bottom:2px;width:var(--w,0);transform:translateX(var(--x,0));border-radius:99px;background:var(--g-on);
+box-shadow:0 3px 8px rgba(0,0,0,.12),0 1px 1px rgba(0,0,0,.04),0 0 0 .5px rgba(0,0,0,.04);transition:transform .45s var(--bounce),width .45s var(--bounce)}
+.seg.still .thumb{transition:none}
+.seg button{position:relative;z-index:1;min-height:30px;padding:0 14px;border-radius:99px;font-size:.8125rem;font-weight:590;color:var(--ink);white-space:nowrap;transition:opacity .2s}
+.seg button[aria-pressed="true"]{font-weight:650}
+.seg button:not([aria-pressed="true"]):hover{opacity:.7}
+.seg.sm button{min-height:28px;padding:0 11px;font-size:.75rem}
+@media (pointer:coarse){.seg button{min-height:34px}.seg.sm button{min-height:30px}}
+.search{position:relative;display:block;margin-bottom:12px}
+.search svg{position:absolute;left:12px;top:50%;width:17px;height:17px;margin-top:-8.5px;color:var(--muted);pointer-events:none}
+.search input{width:100%;min-height:40px;padding:0 14px 0 38px;border-radius:12px;background:var(--wash);border:0;outline:none;font-size:1rem}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--tint) 55%,transparent)}
+
+/* ---------- dock delle schede: capsula di vetro che galleggia, lente che scorre sulla scheda attiva ---------- */
+.dock{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:40;transform:translateX(-50%);display:flex;padding:4px;border-radius:99px;width:min(calc(100vw - 28px),420px)}
+.dock.gl{background:var(--mat)}
+.lens{position:absolute;top:4px;bottom:4px;left:0;width:var(--w,0);transform:translateX(var(--x,0));border-radius:99px;z-index:0;pointer-events:none;background:var(--lensbg);
+box-shadow:inset 0 .5px 0 var(--mat-hi);transition:transform .5s var(--bounce),width .5s var(--bounce)}
+.lens.still{transition:none}
+.tab-b{position:relative;z-index:1;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;border-radius:99px;
+color:var(--ink);font-size:.6875rem;font-weight:600;letter-spacing:.005em;text-decoration:none;white-space:nowrap;transition:color .25s,transform .35s var(--bounce)}
+.tab-b span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tab-b svg{width:24px;height:24px;transition:transform .45s var(--bounce)}
+.tab-b:active{transform:scale(.92)}
+.tab-b[aria-selected="true"],.tab-b.on{color:var(--tint-t)}
+.tab-b[aria-selected="true"] svg,.tab-b.on svg{transform:scale(1.06)}
+.tab-n{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--neg);color:#fff;font-size:.6875rem;font-weight:700;font-style:normal;display:grid;place-items:center}
+@media (min-width:820px){.dock{width:auto;min-width:440px}.tab-b{flex:1 0 auto;flex-direction:row;gap:8px;font-size:.875rem;min-height:46px;padding:0 18px}.tab-b svg{width:20px;height:20px}.tab-n{position:static;margin-left:-2px}}
+/* schede in alto (come iPadOS), a scelta del progetto: .dock.alto, solo se la barra non ha .nav; dagli 820 px il dock sta al centro della barra, sotto resta in basso.
+   Nel markup il dock va subito dopo la barra, così la tastiera lo incontra prima del contenuto. */
+@media (min-width:820px){
+.dock.alto{top:max(8px,env(safe-area-inset-top,0px));bottom:auto;min-width:0}
+.dock.alto .tab-b{min-height:36px;padding:0 18px;gap:0}
+.dock.alto .tab-b svg{display:none}
+.dock.alto ~ .wrap{padding-bottom:56px}
+body:has(.dock.alto) .bar-t{display:none}
+.anim .dock.alto{animation-name:dockSu}}
+
+/* ---------- foglio (sheet) e velo ---------- */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.28);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.scrim.open{opacity:1;visibility:visible}
+.sheet{position:fixed;z-index:60;left:50%;top:76px;width:min(420px,calc(100vw - 24px));max-height:min(680px,calc(100vh - 100px));border-radius:26px;display:flex;flex-direction:column;
+background:color-mix(in srgb,var(--opaque) 86%,transparent);transform:translate(-50%,-10px) scale(.96);opacity:0;visibility:hidden;transform-origin:top center;
+transition:transform .45s var(--spring),opacity .25s,visibility .45s}
+.sheet.open{transform:translate(-50%,0) scale(1);opacity:1;visibility:visible}
+.grab{display:none;width:36px;height:5px;border-radius:99px;background:var(--fill);margin:8px auto 0}
+.sh-h{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px 20px}
+.sh-h b{font-size:1.0625rem;font-weight:650;letter-spacing:-.015em}
+.sh-b{overflow-y:auto;overscroll-behavior:contain;padding:6px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+@media (max-width:699px){
+.sheet{left:0;right:0;top:auto;bottom:0;width:100%;max-height:88vh;border-radius:26px 26px 0 0;transform:translateY(105%);transform-origin:bottom}
+.sheet.open{transform:translateY(0)}
+.grab{display:block}}
+
+/* ---------- tooltip dei grafici ---------- */
+#tip{position:fixed;z-index:80;top:0;left:0;pointer-events:none;min-width:150px;max-width:260px;padding:10px 12px;border-radius:14px;color:var(--ink);font-size:.8125rem;line-height:1.4;
+opacity:0;visibility:hidden;transform:translateY(4px) scale(.98);transition:opacity .18s,transform .25s var(--spring),visibility .18s}
+#tip.v{visibility:visible;opacity:1;transform:none}
+
+/* ---------- movimento: solo se l'utente non l'ha ridotto ---------- */
+.anim .pan:not([hidden]){animation:vin .42s var(--spring) both}
+.anim .card,.anim .hero{animation:rise .55s var(--spring) both;animation-delay:calc(var(--i,0) * 40ms)}
+.anim .lt,.anim .brand-h{animation:vin .4s var(--spring) both}
+.anim .dock{animation:dockIn .7s var(--spring) .1s both}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes dockIn{from{opacity:0;transform:translate(-50%,24px) scale(.96)}}
+@keyframes dockSu{from{opacity:0;transform:translate(-50%,-10px) scale(.96)}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ---------- accessibilità e ripieghi ---------- */
+@media (prefers-reduced-transparency:reduce){.mat,.bar .nav,.bar .ib,.dock,.dock.gl,.sheet,#tip,.bar::before{background:var(--opaque);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.mat,.bar .nav,.bar .ib,.dock,.dock.gl,.sheet,#tip,.bar::before{background:var(--opaque)}}
+@media (forced-colors:active){.gl,.dock,.sheet,#tip,.bar .nav,.bar .ib{border:1px solid CanvasText}.chip.sel{border:2px solid Highlight}}
+@media print{.dock,.bar,.wp,#tip{display:none!important}.gl{box-shadow:none;border:1px solid #ccc}}

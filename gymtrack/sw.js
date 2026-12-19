@@ -1,11 +1,18 @@
 /* Kit comune delle app (PWA): service worker. NON si modifica dentro un progetto (copia canonica in template/pwa/).
-   costruisci.py sostituisce VERSIONE e FILE. Tiene in cache solo il guscio della pagina (HTML, CSS, JS, icone) e i font:
-   mai le risposte di GitHub, che portano i dati (la copia dei dati la gestisce avvio.js sul dispositivo).
-   Strategia: risposta subito dalla cache e aggiornamento in sottofondo; la versione nuova vale dalla prossima apertura. */
+   costruisci.py sostituisce VERSIONE, FILE e APP. Tiene in cache solo il guscio della pagina (HTML, CSS, JS, icone) e
+   i font, mai le risposte di GitHub con i dati (la copia dei dati la gestisce avvio.js, in «trackdati»).
+   Strategia per il guscio: risposta subito dalla cache e aggiornamento in sottofondo; la versione nuova vale dalla
+   prossima apertura.
+   Immagini private del progetto (APP.risorse, es. «locandine/»): una richiesta a <cartella dell'app>/locandine/x.jpg
+   si serve scaricando <progetto>/locandine/x.jpg dal repository privato con il token del dispositivo (copia in
+   «trackdati-segreti») e resta in «trackdati-risorse-<progetto>», che «Scollega» cancella. */
 'use strict';
-var VERSIONE = "9a09191acfdc";
+var VERSIONE = "cc4b84b1a393";
 var FILE = ["./", "index.html", "app.css", "avvio.js", "manifest.webmanifest", "icona.svg", "apple-touch-icon.png", "icona-192.png", "icona-512.png", "calcolo.js", "lg.js", "dashboard.js", "pwa.js"];
+var APP = {"progetto": "gymtrack", "repo": "Micheleee16/Track", "ramo": "main", "risorse": []};
 var CACHE = 'trackapp-' + VERSIONE;
+var URL_TOKEN = self.location.origin + '/__trackapp_token__';
+var TIPI = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif' };
 
 self.addEventListener('install', function (ev) {
   ev.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILE); }).then(function () { return self.skipWaiting(); }));
@@ -21,13 +28,46 @@ self.addEventListener('activate', function (ev) {
     }));
   }).then(function () { return self.clients.claim(); }));
 });
+
+function risorsa(rq, rel) {
+  var nome = 'trackdati-risorse-' + APP.progetto;
+  return caches.open(nome).then(function (c) {
+    return c.match(rq.url).then(function (inCache) {
+      if (inCache) { return inCache; }
+      return caches.open('trackdati-segreti').then(function (s) { return s.match(URL_TOKEN); }).then(function (t) {
+        return t ? t.text() : null;
+      }).then(function (token) {
+        if (!token) { return new Response('', { status: 404 }); }
+        var url = 'https://api.github.com/repos/' + APP.repo + '/contents/' + (APP.progetto + '/' + rel).split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(APP.ramo);
+        return fetch(url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw' } }).then(function (r) {
+          if (!r.ok) { return new Response('', { status: r.status }); }
+          return r.blob().then(function (b) {
+            var est = rel.split('.').pop().toLowerCase();
+            var risposta = new Response(b, { headers: { 'Content-Type': TIPI[est] || 'application/octet-stream' } });
+            c.put(rq.url, risposta.clone());
+            return risposta;
+          });
+        }, function () { return new Response('', { status: 504 }); });
+      });
+    });
+  });
+}
+
 self.addEventListener('fetch', function (ev) {
   var rq = ev.request, url = new URL(rq.url);
   if (rq.method !== 'GET') { return; }
+  var scope = self.registration.scope;
+  var nostro = url.origin === self.location.origin && rq.url.indexOf(scope) === 0;
+  if (nostro && APP.risorse && APP.risorse.length) {
+    var rel = decodeURIComponent(url.pathname.slice(new URL(scope).pathname.length));
+    if (rel.indexOf('..') < 0 && APP.risorse.some(function (p) { return rel.indexOf(p) === 0; })) {
+      ev.respondWith(risorsa(rq, rel));
+      return;
+    }
+  }
   var font = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
-  var nostro = url.origin === self.location.origin && rq.url.indexOf(self.registration.scope) === 0;
   if (!font && !nostro) { return; }           /* api.github.com e tutto il resto: rete diretta, niente cache */
-  var chiave = rq.mode === 'navigate' ? new Request(self.registration.scope + 'index.html') : rq;
+  var chiave = rq.mode === 'navigate' ? new Request(scope + 'index.html') : rq;
   ev.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(chiave, { ignoreSearch: rq.mode === 'navigate' }).then(function (inCache) {
       var rete = fetch(rq).then(function (r) {
