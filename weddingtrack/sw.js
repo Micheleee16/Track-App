@@ -1,13 +1,16 @@
 /* Kit comune delle app (PWA): service worker. NON si modifica dentro un progetto (copia canonica in template/pwa/).
    costruisci.py sostituisce VERSIONE, FILE e APP. Tiene in cache solo il guscio della pagina (HTML, CSS, JS, icone) e
    i font, mai le risposte di GitHub con i dati (la copia dei dati la gestisce avvio.js, in «trackdati»).
-   Strategia per il guscio: risposta subito dalla cache e aggiornamento in sottofondo; la versione nuova vale dalla
-   prossima apertura.
+   Strategia per il guscio: ogni versione ha la sua cache, riempita all'installazione con i file presi da GitHub
+   saltando la cache HTTP del telefono (GitHub Pages la tiene 10 minuti); poi la pagina si serve da lì, senza
+   mescolare file di versioni diverse. Il service worker nuovo si attiva subito (skipWaiting, clients.claim):
+   avvio.js se ne accorge (controllerchange) e passa la pagina alla versione nuova senza ricaricare. I font:
+   risposta dalla cache e aggiornamento in sottofondo.
    Immagini private del progetto (APP.risorse, es. «locandine/»): una richiesta a <cartella dell'app>/locandine/x.jpg
    si serve scaricando <progetto>/locandine/x.jpg dal repository privato con il token del dispositivo (copia in
    «trackdati-segreti») e resta in «trackdati-risorse-<progetto>», che «Scollega» cancella. */
 'use strict';
-var VERSIONE = "17a7e50e6180";
+var VERSIONE = "b5d4230a3770";
 var FILE = ["./", "index.html", "lg.css", "avvio.css", "avvio.js", "manifest.webmanifest", "icona.svg", "apple-touch-icon.png", "icona-192.png", "icona-512.png"];
 var APP = {"progetto": "weddingtrack", "repo": "Micheleee16/Track", "ramo": "main", "risorse": []};
 var CACHE = 'trackapp-' + VERSIONE;
@@ -15,7 +18,9 @@ var URL_TOKEN = self.location.origin + '/__trackapp_token__';
 var TIPI = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', gif: 'image/gif' };
 
 self.addEventListener('install', function (ev) {
-  ev.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILE); }).then(function () { return self.skipWaiting(); }));
+  ev.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(FILE.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (ev) {
   ev.waitUntil(caches.keys().then(function (nomi) {
@@ -70,6 +75,8 @@ self.addEventListener('fetch', function (ev) {
   var chiave = rq.mode === 'navigate' ? new Request(scope + 'index.html') : rq;
   ev.respondWith(caches.open(CACHE).then(function (c) {
     return c.match(chiave, { ignoreSearch: rq.mode === 'navigate' }).then(function (inCache) {
+      /* il guscio in cache è quello di questa versione: non si aggiorna in sottofondo (lo fa la versione nuova) */
+      if (inCache && !font) { return inCache; }
       var rete = fetch(rq).then(function (r) {
         if (r && (r.ok || r.type === 'opaque')) { c.put(chiave, r.clone()); }
         return r;

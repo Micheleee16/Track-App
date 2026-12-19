@@ -38,6 +38,10 @@
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var CACHE = typeof caches !== 'undefined';
+  /* la pagina si può riscrivere sul posto (dati nuovi, versione nuova dell'app): lo script che c'era prima resta in
+     memoria con i suoi timer e le sue promesse, che da quel momento non devono più toccare la pagina */
+  var mioGen = window.__trackappGen;
+  function viva() { return window.__trackappGen === mioGen; }
 
   /* ------------------------------------------------------------ copia dei dati sul dispositivo */
   function leggiCopia() {
@@ -165,13 +169,14 @@
   function controllaNovita(token, copia) {
     ultimoControllo = Date.now();
     scarica(token).then(function (testi) {
+      if (!viva()) { return; }
       var nuova = { quando: Date.now(), testi: testi };
       var salvata = salvaCopia(nuova);
       if (uguali(testi, copia.testi)) { pie(nuova.quando, false); return; }
       novita = true;
       salvata.then(avvisoNovita);
     }, function (e) {
-      if (e && e.tipo === 'token') { tokenScaduto(); }
+      if (viva() && e && e.tipo === 'token') { tokenScaduto(); }
       /* senza rete resta la copia: lo dice il piè di pagina */
     });
   }
@@ -286,19 +291,22 @@
       return salvaCopia(nuova).then(function () {
         var uguale = !novita && r[1] && uguali(r[0], r[1].testi);
         poi(function () {
-          if (uguale) {
+          if (!viva()) { return; }
+          if (uguale && !kitNuovo) {
             pie(nuova.quando, false);
             if (inPagina) { chiudi(); } else { occupato = false; var a = el('app-avviso'); if (a) { a.hidden = true; } }
             return;
           }
           /* col dito ancora giù si aspetta che lo alzi: la pagina nuova parte aperta e sale */
-          if (inPagina && tirando) { inAttesa = function () { riscrivi(nuova, true); }; return; }
-          riscrivi(nuova, inPagina);
+          /* dati nuovi, o versione nuova dell'app in attesa: la pagina passa alla nuova */
+          if (inPagina && tirando) { inAttesa = function () { cambia(nuova, true, false); }; return; }
+          cambia(nuova, inPagina, false);
         });
       });
     }, function (e) {
       var tipo = e && e.tipo;
       poi(function () {
+        if (!viva()) { return; }
         if (inPagina) { chiudi(); } else { occupato = false; }
         avviso(tipo === 'rete' ? 'Nessuna connessione.' : tipo === 'token' ? 'Il token non è più valido.' : 'GitHub non risponde, riprova.');
         setTimeout(function () {
@@ -313,11 +321,58 @@
      rotellina che gira, poi sale. Se la pagina nuova non partisse, dopo qualche secondo si ricarica come riserva.
      Nota: le immagini «lazy» vanno create con loading prima di src, altrimenti Chrome a una seconda scrittura del
      documento le scarica tutte subito (era il caso delle locandine di CineTrack, corretto il 19/12/2026). */
-  function riscrivi(copia, aperta) {
+  function riscrivi(copia, aperta, app, verifica) {
     var gen = (window.__trackappGen || 0) + 1;
     window.__trackappGen = gen;
-    setTimeout(function () { if (window.__trackappPronta !== gen) { ricarica(aperta ? 'tira' : 'quieto'); } }, 6000);
-    scriviPagina(copia, false, { quieto: true, aperta: aperta });
+    /* riserva: nessuna pagina (questa o una più recente) è partita */
+    setTimeout(function () { if ((window.__trackappPronta || 0) < gen) { ricarica(aperta ? 'tira' : 'quieto'); } }, 6000);
+    scriviPagina(copia, !!verifica, { quieto: true, aperta: aperta, app: app });
+  }
+  /* come riscrivi, ma se è arrivata una versione nuova dell'app prende anche la sua configurazione (index.html nuovo) */
+  function cambia(copia, aperta, verifica) {
+    (kitNuovo ? appNuova() : Promise.resolve(null)).then(function (app) {
+      if (!viva()) { return; }
+      kitNuovo = false;
+      riscrivi(copia, aperta, app, verifica);
+    });
+  }
+
+  /* ------------------------------------------------------------ versione nuova dell'app (Track-App) */
+  /* Il service worker nuovo si attiva da solo appena il telefono lo scarica (a ogni apertura, al ritorno nell'app e
+     qui sotto). Allora la pagina passa alla versione nuova sul posto, come con i dati nuovi: subito, se l'app è
+     appena stata aperta e non è ancora stata toccata; altrimenti al prossimo «tira per aggiornare» o al ritorno
+     nell'app, così non cambia mai sotto le dita. */
+  var kitNuovo = false, toccata = false, mostrata = Date.now(), ultimaRicerca = 0;
+  function cercaVersione() {
+    if (!sw || Date.now() - ultimaRicerca < 20000) { return; }
+    ultimaRicerca = Date.now();
+    navigator.serviceWorker.getRegistration().then(function (r) { if (r) { return r.update(); } }).catch(function () { /* offline */ });
+  }
+  function appNuova() {
+    return fetch('index.html').then(function (r) { return r.text(); }).then(function (t) {
+      var m = t.match(/<script type="application\/json" id="app">([\s\S]*?)<\/script>/);
+      return m ? JSON.parse(m[1]) : null;
+    }).catch(function () { return null; });
+  }
+  function passaAllaVersioneNuova() {
+    if (!viva() || occupato) { return; }
+    occupato = true;
+    leggiCopia().then(function (copia) {
+      if (!viva()) { return; }
+      if (copia && copia.testi && copia.testi.pagina) { cambia(copia, false, true); } else { ricarica(); }
+    });
+  }
+  function seguiVersioni() {
+    if (!sw || !navigator.serviceWorker.controller) { return; }    /* prima installazione: niente da cambiare */
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!viva()) { return; }
+      kitNuovo = true;
+      if (!toccata && Date.now() - mostrata < 6000) { passaAllaVersioneNuova(); }
+    });
+    ['touchstart', 'pointerdown', 'keydown', 'wheel'].forEach(function (t) {
+      document.addEventListener(t, function () { toccata = true; }, { passive: true, capture: true });
+    });
+    cercaVersione();
   }
   function avvisoNovita() {
     avviso('Ci sono dati nuovi.', { testo: 'Aggiorna', fai: function () {
@@ -399,7 +454,10 @@
     document.addEventListener('touchcancel', lascia, { passive: true });
     /* tornando all'app dopo più di un minuto: stesso controllo dell'apertura */
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState !== 'visible' || occupato || novita || Date.now() - ultimoControllo < 60000) { return; }
+      if (document.visibilityState !== 'visible' || occupato) { return; }
+      if (kitNuovo && inCima() && !modaleAperta()) { passaAllaVersioneNuova(); return; }
+      cercaVersione();
+      if (novita || Date.now() - ultimoControllo < 60000) { return; }
       var token = leggi(CHIAVE_TOKEN);
       if (!token) { return; }
       leggiCopia().then(function (copia) { if (copia) { controllaNovita(token, copia); } });
@@ -419,6 +477,7 @@
     window.__trackappPronta = window.__trackappGen;
     pie(st.quando, st.verifica);
     tiraPerAggiornare();
+    seguiVersioni();
     if (st.aperta) {
       /* riscritta durante un tiro: la pagina nuova parte dove era la vecchia, con la rotellina che gira, poi sale */
       occupato = true;
@@ -443,7 +502,8 @@
   function scriviPagina(copia, verifica, opz) {
     opz = opz || {};
     var html = copia.testi.pagina || '';
-    var stato = JSON.stringify({ app: APP, quando: copia.quando, verifica: !!verifica, quieto: !!opz.quieto, aperta: !!opz.aperta }).replace(/</g, '\\u003c');
+    var A = opz.app || APP;
+    var stato = JSON.stringify({ app: A, quando: copia.quando, verifica: !!verifica, quieto: !!opz.quieto, aperta: !!opz.aperta }).replace(/</g, '\\u003c');
     /* il foglio di stile dell'app in fondo alla testa: c'è già al primo disegno */
     var h = html.toLowerCase().lastIndexOf('</head>');
     if (h >= 0) { html = html.slice(0, h) + '<link rel="stylesheet" href="avvio.css">' + html.slice(h); }
@@ -453,7 +513,7 @@
       (opz.quieto ? '<style id="trackapp-quieto">body *:not(.app-rot){animation-delay:-30s!important}</style>' : '') +
       (opz.aperta ? '<style id="trackapp-fermo">#bar,#main{transform:translate3d(0,' + APERTA + 'px,0)}</style>' + stratoHtml('gira', APERTA) : '') +
       '<script type="application/json" id="trackapp-stato">' + stato + '</script><script src="avvio.js"></script>' +
-      (APP.extra || []).map(function (f) { return '<script src="' + esc(f) + '"></script>'; }).join('');
+      (A.extra || []).map(function (f) { return '<script src="' + esc(f) + '"></script>'; }).join('');
     html = html.slice(0, i) + aggiunta + html.slice(i);
     serviceWorkerPronto().then(function () {
       document.open();
