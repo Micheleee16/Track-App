@@ -1,7 +1,7 @@
 {
  "name": "GymTrack",
  "short_name": "GymTrack",
- "description": "Dashboard di sola lettura per gli allenamenti in palestra e al tapis, in stile iOS: anelli della settimana, scheda del giorno da spuntare, progressi per esercizio con la forza stimata, serie per muscolo, cardio, storico delle corse con il passo nel tempo e diario delle sessioni con il calendario.",
+ "description": "Allenamenti in palestra, tapis e corse: anelli della settimana, scheda del giorno, progressi.",
  "lang": "it",
  "id": "./",
  "start_url": "./",

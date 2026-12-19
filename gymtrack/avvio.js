@@ -3,21 +3,21 @@
 
    Il sito pubblico contiene solo il guscio, nessun dato. All'apertura:
    1. se il dispositivo non ha il token, mostra la schermata d'accesso (il token si incolla una volta e resta qui);
-   2. scarica dal repository privato, con l'API di GitHub (Authorization: Bearer <token>):
-      - modo «pagina»: la dashboard già generata (<progetto>/dashboard.html, la stessa di claude.ai) e la mostra
-        così com'è; le immagini del progetto (es. le locandine) le scarica il service worker con lo stesso token;
-      - modo «calcolo» (GymTrack): i CSV, che calcolo.js trasforma nel JSON #dati prima di caricare dashboard.js.
+   2. scarica dal repository privato, con l'API di GitHub (Authorization: Bearer <token>), la dashboard già generata
+      (<progetto>/dashboard.html, la stessa di claude.ai) e la mostra così com'è; le immagini del progetto (es. le
+      locandine) le scarica il service worker con lo stesso token; gli script propri dell'app (APP.extra, es. pwa.js
+      di GymTrack) si caricano dopo.
    L'ultima copia resta sul dispositivo (Cache Storage) per aprire l'app subito e anche offline: con la rete si
    riscarica e, se qualcosa è cambiato, compare «Ci sono dati nuovi · Aggiorna». «Scollega questo dispositivo», in
    fondo alla pagina, cancella token, copia e immagini.
-   Nel modo «pagina» questo stesso file viene caricato una seconda volta dentro la dashboard scritta nel documento:
+   Questo stesso file viene caricato una seconda volta dentro la dashboard scritta nel documento:
    allora (c'è #trackapp-stato) aggiunge manifest e icone, il piè di pagina e il controllo dei dati nuovi. */
 (function () {
   'use strict';
   var STATO = document.getElementById('trackapp-stato');
   var APP = STATO ? JSON.parse(STATO.textContent).app : JSON.parse(document.getElementById('app').textContent);
   var CHIAVE_TOKEN = 'trackapp:token';
-  var VECCHIA_COPIA = 'trackapp:' + APP.progetto + ':copia';      /* copia in localStorage della prima prova di GymTrack */
+  var VECCHIA_COPIA = 'trackapp:' + APP.progetto + ':copia';      /* copia in localStorage, se manca Cache Storage */
   var DATI = 'trackdati', SEGRETI = 'trackdati-segreti', RISORSE = 'trackdati-risorse-' + APP.progetto;
   var CARTELLA = location.origin + location.pathname.replace(/[^/]*$/, '');
   var URL_COPIA = CARTELLA + '__copia__', URL_TOKEN = location.origin + '/__trackapp_token__';
@@ -28,7 +28,6 @@
   function togli(k) { try { localStorage.removeItem(k); } catch (e) { /* niente */ } }
   function el(id) { return document.getElementById(id); }
   function due(n) { return (n < 10 ? '0' : '') + n; }
-  function oggi() { var d = new Date(); return d.getFullYear() + '-' + due(d.getMonth() + 1) + '-' + due(d.getDate()); }
   function quando(ms) {
     var d = new Date(ms), ora = due(d.getHours()) + ':' + due(d.getMinutes());
     var giorno = d.toDateString() === new Date().toDateString() ? 'oggi' : d.getDate() + ' ' + MESI[d.getMonth()];
@@ -84,13 +83,7 @@
       }, function () { throw new Errore('rete', 'Nessuna connessione con GitHub.'); });
   }
   function scarica(token) {
-    if (APP.modo === 'pagina') { return chiedi(APP.pagina, token, false).then(function (t) { return { pagina: t }; }); }
-    var nomi = Object.keys(APP.file);
-    return Promise.all(nomi.map(function (n) { return chiedi(APP.file[n].percorso, token, APP.file[n].facoltativo); })).then(function (testi) {
-      var out = {};
-      nomi.forEach(function (n, i) { out[n] = testi[i]; });
-      return out;
-    });
+    return chiedi(APP.pagina, token, false).then(function (t) { return { pagina: t }; });
   }
   function uguali(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
@@ -114,7 +107,7 @@
     statoPie = { ms: ms, offline: offline };
     if (!pronta) { return; }
     var testo = (offline ? 'Offline: dati scaricati ' : 'Dati scaricati da GitHub ') + quando(ms) + '.';
-    var g = APP.modo === 'calcolo' ? el('generata') : el('app-quando');
+    var g = el('app-quando');
     if (!g) {
       var p = document.querySelector('.pie') || document.querySelector('footer');
       if (!p) {
@@ -166,7 +159,7 @@
     });
   }
 
-  /* ------------------------------------------------------------ modo «pagina»: dentro la dashboard già scritta */
+  /* ------------------------------------------------------------ dentro la dashboard già scritta */
   if (STATO) {
     var st = JSON.parse(STATO.textContent);
     var testa = document.head || document.getElementsByTagName('head')[0];
@@ -184,35 +177,15 @@
   }
 
   /* ------------------------------------------------------------ disegnare la pagina */
-  function disegna(copia, offline) {
-    if (APP.modo === 'pagina') { return scriviPagina(copia, offline); }
-    var dati;
-    try { dati = window[APP.calcolo].prepara(copia.testi, oggi()); } catch (e) {
-      mostraAccesso('Non riesco a leggere i dati scaricati (' + (e && e.message) + '). Avvisa Claude: un CSV potrebbe essere rovinato.');
-      return;
-    }
-    el('dati').textContent = JSON.stringify(dati);
-    document.documentElement.classList.remove('bloccata');
-    var g = el('accesso'); if (g) { g.hidden = true; }
-    statoPie = { ms: copia.quando, offline: offline };
-    carica(APP.script, 0, function () { pronta = true; pie(statoPie.ms, statoPie.offline); });
-    if (offline) { controllaNovita(leggi(CHIAVE_TOKEN), copia); }
-  }
-  function carica(lista, i, fatto) {
-    if (i >= lista.length) { fatto(); return; }
-    var s = document.createElement('script');
-    s.src = lista[i];
-    s.onload = function () { carica(lista, i + 1, fatto); };
-    s.onerror = function () { mostraAccesso('Non riesco a caricare la pagina (' + lista[i] + '). Controlla la connessione e riapri l\'app.'); };
-    document.body.appendChild(s);
-  }
+  function disegna(copia, offline) { scriviPagina(copia, offline); }
   function scriviPagina(copia, verifica) {
     var html = copia.testi.pagina || '';
     var i = html.toLowerCase().lastIndexOf('</body>');
     if (i < 0) { i = html.length; }
     var stato = JSON.stringify({ app: APP, quando: copia.quando, verifica: !!verifica }).replace(/</g, '\\u003c');
     var aggiunta = '<link rel="stylesheet" href="avvio.css"><script type="application/json" id="trackapp-stato">' + stato +
-      '</script><script src="avvio.js"></script>';
+      '</script><script src="avvio.js"></script>' +
+      (APP.extra || []).map(function (f) { return '<script src="' + esc(f) + '"></script>'; }).join('');
     html = html.slice(0, i) + aggiunta + html.slice(i);
     serviceWorkerPronto().then(function () {
       document.open();
@@ -277,7 +250,7 @@
     if (!token) { mostraAccesso(''); return; }
     salvaToken(token);                       /* rinfresca la copia per il service worker */
     leggiCopia().then(function (copia) {
-      if (copia && copia.testi && (APP.modo !== 'pagina' || copia.testi.pagina)) {
+      if (copia && copia.testi && copia.testi.pagina) {
         disegna(copia, true);                /* subito l'ultima copia; il controllo su GitHub parte da sé */
         return;
       }

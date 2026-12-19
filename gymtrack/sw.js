@@ -7,8 +7,8 @@
    si serve scaricando <progetto>/locandine/x.jpg dal repository privato con il token del dispositivo (copia in
    «trackdati-segreti») e resta in «trackdati-risorse-<progetto>», che «Scollega» cancella. */
 'use strict';
-var VERSIONE = "cc4b84b1a393";
-var FILE = ["./", "index.html", "app.css", "avvio.js", "manifest.webmanifest", "icona.svg", "apple-touch-icon.png", "icona-192.png", "icona-512.png", "calcolo.js", "lg.js", "dashboard.js", "pwa.js"];
+var VERSIONE = "a0b49614056b";
+var FILE = ["./", "index.html", "lg.css", "avvio.css", "avvio.js", "manifest.webmanifest", "icona.svg", "apple-touch-icon.png", "icona-192.png", "icona-512.png", "pwa.js"];
 var APP = {"progetto": "gymtrack", "repo": "Micheleee16/Track", "ramo": "main", "risorse": []};
 var CACHE = 'trackapp-' + VERSIONE;
 var URL_TOKEN = self.location.origin + '/__trackapp_token__';
