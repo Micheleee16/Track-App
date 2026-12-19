@@ -1,0 +1,35 @@
+name: Controlla
+
+# A ogni push su main: le cartelle delle app devono essere quelle che strumenti/costruisci.py genera da comune/ e
+# app.json (nessuno le ha cambiate a mano, nessuno ha dimenticato di ricostruire), il sito non deve contenere dati
+# (nessun CSV) e gli script devono essere JavaScript valido. Qui il repository privato Track non c'è: il controllo
+# dei dati veri lo fa costruisci.py sul computer o nella sessione che ha anche Track.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Nessun CSV nel sito
+        run: |
+          if git ls-files | grep -iE '\.csv$'; then echo "Nel sito pubblico non vanno dati."; exit 1; fi
+      - name: JavaScript valido
+        run: for f in comune/*.js */sw.js strumenti/*.js; do node --check "$f" || exit 1; done
+      - name: Le app sono ricostruite
+        run: |
+          python3 strumenti/costruisci.py tutti
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "Le cartelle generate non coincidono con comune/ e app.json: esegui python3 strumenti/costruisci.py tutti e fai commit."
+            exit 1
+          fi

@@ -1,6 +1,7 @@
 /* Kit comune delle dashboard di Tracker, versione 2 «Sistema» (10/12/2026), rifatto da zero.
-   NON si modifica dentro un progetto: la copia canonica è template/lg/lg.css e `python3 template/lg/applica.py`
-   la ricopia identica in ogni progetto (scripts/lg.css); verifica.py controlla che coincidano.
+   Una sola copia (kit/lg.css), letta dal generatore di ogni dashboard: si modifica solo qui, poi si rigenerano tutte le
+   dashboard. Anche la schermata d'accesso delle app la usa (Track-App ne tiene una copia in comune/lg.css, aggiornata
+   da strumenti/costruisci.py).
    Idea (come iOS e iPadOS 26): fondo di sistema neutro (grigio chiaro di giorno, nero di notte), contenuti su schede
    piene e leggibili, vetro «Liquid Glass» SOLO per lo strato di navigazione che galleggia sopra i contenuti (barra in
    alto quando si scorre, pulsanti, dock delle schede, fogli, tooltip). Colori di sistema Apple; ogni progetto ha un solo

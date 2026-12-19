@@ -1,12 +1,10 @@
-/* Kit comune delle app (PWA) di Tracker: avvio della pagina pubblicata su GitHub Pages (repository Track-App).
-   NON si modifica dentro un progetto: copia canonica in template/pwa/, copiata da `python3 template/pwa/costruisci.py`.
+/* Avvio comune a tutte le app di Track-App (una sola copia, in comune/; ogni app lo carica da ../comune/avvio.js).
 
    Il sito pubblico contiene solo il guscio, nessun dato. All'apertura:
    1. se il dispositivo non ha il token, mostra la schermata d'accesso (il token si incolla una volta e resta qui);
    2. scarica dal repository privato, con l'API di GitHub (Authorization: Bearer <token>), la dashboard già generata
-      (<progetto>/dashboard.html, la stessa di claude.ai) e la mostra così com'è; le immagini del progetto (es. le
-      locandine) le scarica il service worker con lo stesso token; gli script propri dell'app (APP.extra, es. pwa.js
-      di GymTrack) si caricano dopo.
+      (<progetto>/dashboard.html, generata dallo script del progetto) e la mostra così com'è; le immagini del progetto
+      (es. le locandine) le scarica il service worker con lo stesso token.
    L'ultima copia resta sul dispositivo (Cache Storage) per aprire l'app subito e anche offline: con la rete si
    riscarica e, se qualcosa è cambiato, compare «Ci sono dati nuovi · Aggiorna». Lo stesso controllo riparte quando
    si torna all'app dopo più di un minuto. Tirando giù la pagina dall'alto (o con «Aggiorna ora» in fondo) si
@@ -513,17 +511,17 @@
     opz = opz || {};
     var html = copia.testi.pagina || '';
     var A = opz.app || APP;
+    var C = A.comune || '';   /* dove stanno i file comuni (../comune/); vuoto per una configurazione di prima del 19/12/2026 */
     var stato = JSON.stringify({ app: A, quando: copia.quando, verifica: !!verifica, quieto: !!opz.quieto, aperta: !!opz.aperta }).replace(/</g, '\\u003c');
     /* il foglio di stile dell'app in fondo alla testa: c'è già al primo disegno */
     var h = html.toLowerCase().lastIndexOf('</head>');
-    if (h >= 0) { html = html.slice(0, h) + '<link rel="stylesheet" href="avvio.css">' + html.slice(h); }
+    if (h >= 0) { html = html.slice(0, h) + '<link rel="stylesheet" href="' + esc(C) + 'avvio.css">' + html.slice(h); }
     var i = html.toLowerCase().lastIndexOf('</body>');
     if (i < 0) { i = html.length; }
-    var aggiunta = (h < 0 ? '<link rel="stylesheet" href="avvio.css">' : '') +
+    var aggiunta = (h < 0 ? '<link rel="stylesheet" href="' + esc(C) + 'avvio.css">' : '') +
       (opz.quieto ? '<style id="trackapp-quieto">body *:not(.app-rot){animation-delay:-30s!important}</style>' : '') +
       (opz.aperta ? '<style id="trackapp-fermo">#bar,#main{transform:translate3d(0,' + APERTA + 'px,0)}</style>' + stratoHtml('gira', APERTA) : '') +
-      '<script type="application/json" id="trackapp-stato">' + stato + '</script><script src="avvio.js"></script>' +
-      (A.extra || []).map(function (f) { return '<script src="' + esc(f) + '"></script>'; }).join('');
+      '<script type="application/json" id="trackapp-stato">' + stato + '</script><script src="' + esc(C) + 'avvio.js"></script>';
     html = html.slice(0, i) + aggiunta + html.slice(i);
     serviceWorkerPronto().then(function () {
       document.open();

@@ -1,5 +1,5 @@
-/* Kit comune delle app (PWA): schermata d'accesso, attesa, avviso «dati nuovi», tira per aggiornare. Sopra lg.css, con i suoi token.
-   NON si modifica dentro un progetto: copia canonica in template/pwa/. */
+/* Stile comune a tutte le app di Track-App (una sola copia, in comune/): schermata d'accesso, attesa, avviso «dati nuovi»,
+   tira per aggiornare. Sta sopra lg.css (il kit grafico delle dashboard) e ne usa i colori. */
 .bloccata #bar,.bloccata #vnav,.bloccata #main,.bloccata #reg{display:none!important}
 .attesa body::after{content:"Scarico i dati da GitHub…";position:fixed;inset:0;display:grid;place-items:center;color:var(--muted);font-size:.9375rem;z-index:5}
 .accesso{position:relative;z-index:2;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
