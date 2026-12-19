@@ -188,7 +188,7 @@
      l'app riscarica. Lasciando, la pagina si ferma aperta quanto basta per la rotellina; appena GitHub risponde
      torna su con una molla e la rotellina si rimpicciolisce. Con dati nuovi la pagina nuova prende il posto della
      vecchia mentre la rotellina gira (niente lampo, niente animazioni d'ingresso), poi torna su: vedi riscrivi(). */
-  var SOGLIA = 88, APERTA = 64, ELASTICO = 0.55, CURVA = 'cubic-bezier(.25,.9,.3,1)';
+  var SOGLIA = 88, APERTA = 70, ELASTICO = 0.55, CURVA = 'cubic-bezier(.25,.9,.3,1)';
   var inAttesa = null, tira = null, occupato = false, mossi = [], y = 0, fotogramma = 0, tirando = false, scattato = false;
   var lento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   function rotella() {
@@ -200,7 +200,7 @@
   }
   function stratoHtml(classi, v) {
     return '<div id="app-tira" class="app-tira' + (classi ? ' ' + classi : '') + '" style="height:calc(env(safe-area-inset-top, 0px) + ' + v +
-      'px);--top:' + ((APERTA - 26) / 2) + 'px"><span class="app-tira-g">' + rotella() + '</span><span class="app-sr" aria-live="polite"></span></div>';
+      'px)"><span class="app-tira-g">' + rotella() + '</span><span class="app-tira-s"></span><span class="app-sr" aria-live="polite"></span></div>';
   }
   function strato() {
     if (tira) { return tira; }
@@ -214,6 +214,11 @@
     return tira;
   }
   function annuncia(t) { strato().querySelector('.app-sr').textContent = t; }
+  /* sotto la rotellina, piccola: quando sono stati scaricati i dati a schermo (voluta dall'utente il 19/12/2026) */
+  function ora() {
+    var s = strato().querySelector('.app-tira-s');
+    if (s) { s.textContent = statoPie ? 'Aggiornata ' + quando(statoPie.ms) : ''; }
+  }
   /* cosa scende: tutto ciò che scorre con la pagina (barra e contenuto), non ciò che è fisso */
   function daMuovere() {
     var r = [];
@@ -229,6 +234,7 @@
     var st = strato();
     if (st.classList.contains('gira')) { return; }
     st.style.setProperty('--vis', Math.max(0, Math.min(1, (v - 6) / 34)).toFixed(3));
+    st.style.setProperty('--vt', Math.max(0, Math.min(1, (v - 40) / 26)).toFixed(3));
     st.style.setProperty('--k', Math.max(0, Math.min(8, (v - 14) / (SOGLIA - 14) * 8)).toFixed(2));
   }
   /* sposta la pagina a quota v; con durata > 0 ci arriva con una molla */
@@ -258,6 +264,8 @@
     st.classList.remove('chiude');
     st.classList.add('gira');
     st.style.setProperty('--vis', '1');
+    st.style.setProperty('--vt', '1');
+    ora();
     annuncia('Aggiornamento in corso');
   }
   /* fine: la rotellina si rimpicciolisce mentre la pagina torna su (se il dito è ancora giù, la pagina lo segue) */
@@ -265,6 +273,7 @@
     occupato = false;
     var st = strato();
     st.classList.add('chiude');
+    ora();                                                /* l'ora nuova si legge mentre la pagina risale */
     annuncia('Aggiornato');
     if (!tirando) { sposta(0, 400); ripulisci(420); }
   }
@@ -427,6 +436,7 @@
         avvisoNascosto = !!a && !a.hidden && !occupato;
         if (avvisoNascosto) { a.hidden = true; }
         mossi = daMuovere();
+        ora();
       }
       if (ev.cancelable) { ev.preventDefault(); }           /* niente rimbalzo di sistema: scende la pagina */
       ultimoDy = dy;
