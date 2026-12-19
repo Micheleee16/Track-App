@@ -7,7 +7,7 @@
    si serve scaricando <progetto>/locandine/x.jpg dal repository privato con il token del dispositivo (copia in
    «trackdati-segreti») e resta in «trackdati-risorse-<progetto>», che «Scollega» cancella. */
 'use strict';
-var VERSIONE = "faacf67c5192";
+var VERSIONE = "ea7be644c0d9";
 var FILE = ["./", "index.html", "lg.css", "avvio.css", "avvio.js", "manifest.webmanifest", "icona.svg", "apple-touch-icon.png", "icona-192.png", "icona-512.png"];
 var APP = {"progetto": "paytrack", "repo": "Micheleee16/Track", "ramo": "main", "risorse": []};
 var CACHE = 'trackapp-' + VERSIONE;

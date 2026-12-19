@@ -277,17 +277,21 @@
     }
     var inizio = Date.now();
     function esito(quale, testo, poi) {
-      /* la rotellina gira almeno un attimo: un esito istantaneo sembrerebbe un errore */
+      /* la rotellina gira almeno un attimo (un esito istantaneo sembrerebbe un errore), poi la pagina torna
+         subito su: l'esito si legge mentre risale; un errore resta qualche secondo nell'avviso in alto */
       setTimeout(function () {
         if (inPagina) {
           tira.classList.remove('gira'); tira.classList.add('esito');
           segno(quale); scritte(testo, statoPie ? 'Aggiornata ' + quando(statoPie.ms) : '');
-          if (poi) { setTimeout(poi, 450); } else { chiudi(1100); }
-        } else {
-          avviso(testo);
-          if (poi) { poi(); } else { occupato = false; setTimeout(function () { var a = el('app-avviso'); if (a && !novita) { a.hidden = true; } }, 2200); }
+          if (poi) { poi(); return; }
+          chiudi(0);
+          if (quale !== 'no') { return; }
         }
-      }, Math.max(0, 650 - (Date.now() - inizio)));
+        avviso(testo);
+        if (poi) { poi(); return; }
+        occupato = false;
+        setTimeout(function () { var a = el('app-avviso'); if (a && !novita) { a.hidden = true; } }, 2200);
+      }, Math.max(0, 400 - (Date.now() - inizio)));
     }
     Promise.all([scarica(token), leggiCopia()]).then(function (r) {
       var nuova = { quando: Date.now(), testi: r[0] };
