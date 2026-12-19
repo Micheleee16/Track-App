@@ -125,7 +125,7 @@
     var r = document.createElement('button');
     r.type = 'button'; r.id = 'app-aggiorna'; r.className = 'app-esci';
     r.textContent = 'Aggiorna ora';
-    r.addEventListener('click', function () { aggiorna(); });
+    r.addEventListener('click', function () { aggiorna('avviso'); });
     var b = document.createElement('button');
     b.type = 'button'; b.id = 'scollega'; b.className = 'app-esci';
     b.textContent = 'Scollega questo dispositivo';
@@ -177,59 +177,131 @@
   }
 
   /* ------------------------------------------------------------ tira per aggiornare */
-  var ICONE = {
-    giu: '<path d="M12 5v14M6 13l6 6 6-6"/>',
-    gira: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/>',
-    ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    no: '<path d="M12 7v6M12 17h.01"/>'
+  /* Come nelle app di iPhone: la pagina (barra con il titolo e contenuto) scende seguendo il dito con l'effetto
+     elastico, e nello spazio che si apre, sullo sfondo, compaiono la rotellina e i messaggi. Il dock e i fogli
+     (position: fixed) restano fermi. Lasciando oltre la soglia la pagina si ferma aperta finché GitHub risponde,
+     poi torna su con una molla; se ci sono dati nuovi si ricarica con quelli. */
+  var SOGLIA = 80, APERTA = 80, ELASTICO = 0.55;
+  var tira = null, occupato = false, mossi = [], y = 0, fotogramma = 0;
+  var lento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  function rotella() {
+    var s = '';
+    for (var i = 0; i < 8; i++) {
+      s += '<line x1="14" y1="3.5" x2="14" y2="8.5" transform="rotate(' + (i * 45) + ' 14 14)" style="--i:' + i + '"/>';
+    }
+    return '<svg class="app-rot" viewBox="0 0 28 28" aria-hidden="true">' + s + '</svg>';
+  }
+  var SEGNI = {
+    ok: '<svg class="app-segno" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5"/><path d="M8.8 14.4l3.4 3.4 7-7.4"/></svg>',
+    no: '<svg class="app-segno no" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11.5"/><path d="M14 8.6v6.4M14 19.2v.1"/></svg>'
   };
-  var tira = null, occupato = false;
-  function indicatore() {
+  function strato() {
     if (tira) { return tira; }
     tira = document.createElement('div');
-    tira.id = 'app-tira'; tira.className = 'app-tira mat'; tira.setAttribute('role', 'status');
-    tira.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span></span>';
+    tira.id = 'app-tira'; tira.className = 'app-tira';
+    tira.innerHTML = '<div class="app-tira-in"><span class="app-tira-g">' + rotella() + '</span>' +
+      '<span class="app-tira-t" aria-live="polite"></span><span class="app-tira-s"></span></div>';
     document.body.appendChild(tira);
     return tira;
   }
-  function mostraTira(icona, testo, y, stato) {
-    var t = indicatore();
-    t.querySelector('svg').innerHTML = ICONE[icona];
-    t.querySelector('span').textContent = testo;
-    t.className = 'app-tira mat' + (stato ? ' ' + stato : '');
-    t.style.transform = 'translate(-50%,' + y + 'px)';
-    t.style.opacity = y > -40 ? '1' : String(Math.max(0, (y + 70) / 30));
+  function scritte(t, s) {
+    var st = strato();
+    st.querySelector('.app-tira-t').textContent = t;
+    st.querySelector('.app-tira-s').textContent = s === undefined ? (statoPie ? 'Aggiornata ' + quando(statoPie.ms) : '') : s;
   }
-  function nascondiTira(dopo) {
+  function segno(quale) {
+    strato().querySelector('.app-tira-g').innerHTML = quale ? SEGNI[quale] : rotella();
+  }
+  /* cosa scende: tutto ciò che scorre con la pagina (barra e contenuto), non ciò che è fisso */
+  function daMuovere() {
+    var r = [];
+    for (var n = document.body.firstElementChild; n; n = n.nextElementSibling) {
+      if (/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(n.tagName) || n === tira || n.id === 'app-avviso') { continue; }
+      if (getComputedStyle(n).position === 'fixed') { continue; }
+      r.push(n);
+    }
+    return r;
+  }
+  /* sposta la pagina a quota v; con durata > 0 ci arriva con una molla */
+  function sposta(v, durata) {
+    y = v;
+    if (!mossi.length) { mossi = daMuovere(); }
+    var anima = durata && !(lento && lento.matches);
+    var tr = anima ? 'transform ' + durata + 'ms cubic-bezier(.2,.9,.25,1)' : 'none';
+    mossi.forEach(function (n) {
+      n.style.transition = tr;
+      n.style.transform = v ? 'translate3d(0,' + v.toFixed(1) + 'px,0)' : '';
+      n.style.willChange = v ? 'transform' : '';
+    });
+    var st = strato();
+    st.style.transition = anima ? 'height ' + durata + 'ms cubic-bezier(.2,.9,.25,1)' : 'none';
+    st.style.height = 'calc(env(safe-area-inset-top, 0px) + ' + Math.max(v, 0).toFixed(1) + 'px)';
+    st.style.setProperty('--vis', Math.max(0, Math.min(1, (v - 8) / 36)).toFixed(3));      /* rotellina */
+    st.style.setProperty('--vt', Math.max(0, Math.min(1, (v - 44) / 28)).toFixed(3));      /* scritte */
+    st.classList.toggle('su', v > 0);
+    if (!v) {
+      setTimeout(function () {
+        if (y) { return; }
+        mossi.forEach(function (n) { n.style.transition = ''; n.style.willChange = ''; });
+        mossi = [];
+      }, anima ? durata + 30 : 0);
+    }
+  }
+  /* durante il tiro: quante stanghette della rotellina si vedono (come su iPhone) */
+  function riempi(v) {
+    var k = Math.max(0, Math.min(8, Math.round(v / SOGLIA * 8)));
+    var st = strato();
+    st.style.setProperty('--k', k);
+    st.classList.toggle('pronto', v >= SOGLIA);
+  }
+  function chiudi(dopo) {
     setTimeout(function () {
-      if (!tira) { return; }
-      tira.className = 'app-tira mat va';
-      tira.style.transform = ''; tira.style.opacity = '';
+      sposta(0, 520);
+      setTimeout(function () { if (!y && tira) { tira.classList.remove('gira', 'esito', 'pronto'); segno(null); } }, 560);
+      occupato = false;
     }, dopo || 0);
   }
-  function fine(icona, testo) {
-    mostraTira(icona, testo, 0, 'va');
-    occupato = false;
-    nascondiTira(1400);
-  }
-  /* riscarica subito: se è cambiato qualcosa la copia nuova si salva e la pagina si ricarica */
-  function aggiorna() {
+  /* riscarica subito. ui: «pagina» (dalla pagina aperta in alto) o «avviso» (pulsante Aggiorna ora) */
+  function aggiorna(ui) {
     if (occupato) { return; }
     var token = leggi(CHIAVE_TOKEN);
     if (!token) { location.reload(); return; }
     occupato = true; ultimoControllo = Date.now();
-    mostraTira('gira', 'Aggiorno…', 0, 'va carica');
+    var inPagina = ui === 'pagina';
+    if (inPagina) {
+      tira.classList.remove('pronto'); tira.classList.add('gira');
+      scritte('Aggiorno…');
+      sposta(APERTA, 380);
+    } else {
+      avviso('Aggiorno…');
+    }
+    var inizio = Date.now();
+    function esito(quale, testo, poi) {
+      /* la rotellina gira almeno un attimo: un esito istantaneo sembrerebbe un errore */
+      setTimeout(function () {
+        if (inPagina) {
+          tira.classList.remove('gira'); tira.classList.add('esito');
+          segno(quale); scritte(testo, statoPie ? 'Aggiornata ' + quando(statoPie.ms) : '');
+          if (poi) { setTimeout(poi, 450); } else { chiudi(1100); }
+        } else {
+          avviso(testo);
+          if (poi) { poi(); } else { occupato = false; setTimeout(function () { var a = el('app-avviso'); if (a && !novita) { a.hidden = true; } }, 2200); }
+        }
+      }, Math.max(0, 650 - (Date.now() - inizio)));
+    }
     Promise.all([scarica(token), leggiCopia()]).then(function (r) {
       var nuova = { quando: Date.now(), testi: r[0] };
       return salvaCopia(nuova).then(function () {
-        if (!novita && r[1] && uguali(r[0], r[1].testi)) { pie(nuova.quando, false); fine('ok', 'Già aggiornata'); return; }
-        mostraTira('ok', 'Dati nuovi', 0, 'va');
-        ricarica();
+        if (!novita && r[1] && uguali(r[0], r[1].testi)) { pie(nuova.quando, false); esito('ok', 'Già aggiornata'); return; }
+        pie(nuova.quando, false);
+        esito('ok', 'Dati nuovi', ricarica);
       });
     }, function (e) {
       var tipo = e && e.tipo;
-      if (tipo === 'token') { tokenScaduto(); } else if (novita) { el('app-avviso').hidden = false; }
-      fine('no', tipo === 'rete' ? 'Nessuna connessione' : tipo === 'token' ? 'Token non valido' : 'GitHub non risponde, riprova');
+      esito('no', tipo === 'rete' ? 'Nessuna connessione' : tipo === 'token' ? 'Token non valido' : 'GitHub non risponde');
+      setTimeout(function () {
+        if (tipo === 'token') { tokenScaduto(); } else if (novita) { avviso('Ci sono dati nuovi.', { testo: 'Aggiorna', fai: ricarica }); }
+      }, 2300);
     });
   }
   function modaleAperta() {
@@ -250,35 +322,55 @@
     }
     return true;
   }
-  var SOGLIA = 64, inizio = null, tirando = false, pronto = false, avvisoNascosto = false;
+  /* l'elastico di iPhone: più si tira, meno la pagina segue il dito */
+  function elastico(d) {
+    var h = window.innerHeight || 800;
+    return (1 - 1 / (d * ELASTICO / h + 1)) * h;
+  }
+  var inizio = null, tirando = false, avvisoNascosto = false, ultimoDy = 0;
   function tiraPerAggiornare() {
     document.addEventListener('touchstart', function (ev) {
-      inizio = null; tirando = false; pronto = false;
+      inizio = null; tirando = false;
       if (ev.touches.length !== 1 || !puoTirare(ev.target)) { return; }
       inizio = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
     }, { passive: true });
     document.addEventListener('touchmove', function (ev) {
       if (!inizio) { return; }
+      if (ev.touches.length !== 1) { lascia(); return; }
       var dx = ev.touches[0].clientX - inizio.x, dy = ev.touches[0].clientY - inizio.y;
       if (!tirando) {
-        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) { return; }
-        if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !inCima()) { inizio = null; return; }
+        if (dy <= 0 || Math.abs(dx) > dy) {
+          if (Math.abs(dx) > 6 || dy < -6) { inizio = null; }  /* scorre in giù o di lato: non è un tiro */
+          return;
+        }
+        if (dy < 4) { if (ev.cancelable) { ev.preventDefault(); } return; }
+        if (!inCima()) { inizio = null; return; }
         tirando = true;
-        var a = el('app-avviso');                         /* l'avviso lascia il posto all'indicatore */
+        var a = el('app-avviso');                         /* l'avviso lascia il posto alla pagina che scende */
         avvisoNascosto = !!a && !a.hidden;
         if (avvisoNascosto) { a.hidden = true; }
+        segno(null); tira && tira.classList.remove('gira', 'esito');
+        mossi = daMuovere();
       }
-      if (ev.cancelable) { ev.preventDefault(); }           /* niente rimbalzo: si muove solo l'indicatore */
-      var d = Math.min(Math.max(dy, 0) * 0.5, 110);
-      pronto = d >= SOGLIA;
-      mostraTira('giu', pronto ? 'Lascia per aggiornare' : 'Tira per aggiornare', d - 70, pronto ? 'pronto' : '');
+      if (ev.cancelable) { ev.preventDefault(); }           /* niente rimbalzo di sistema: scende la pagina */
+      ultimoDy = dy;
+      if (fotogramma) { return; }
+      fotogramma = requestAnimationFrame(function () {
+        fotogramma = 0;
+        if (!tirando) { return; }
+        var v = elastico(Math.max(ultimoDy, 0));
+        sposta(v, 0);
+        riempi(v);
+        scritte(v >= SOGLIA ? 'Lascia per aggiornare' : 'Tira per aggiornare');
+      });
     }, { passive: false });
     function lascia() {
       if (!tirando) { inizio = null; return; }
       inizio = null; tirando = false;
-      if (pronto) { pronto = false; aggiorna(); return; }
-      nascondiTira(0);
-      if (avvisoNascosto) { el('app-avviso').hidden = false; }
+      if (fotogramma) { cancelAnimationFrame(fotogramma); fotogramma = 0; }
+      if (elastico(Math.max(ultimoDy, 0)) >= SOGLIA) { aggiorna('pagina'); return; }
+      sposta(0, 420);
+      if (avvisoNascosto) { setTimeout(function () { var a = el('app-avviso'); if (a) { a.hidden = false; } }, 300); }
     }
     document.addEventListener('touchend', lascia, { passive: true });
     document.addEventListener('touchcancel', lascia, { passive: true });

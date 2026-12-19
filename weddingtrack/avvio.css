@@ -25,12 +25,20 @@
 .app-avviso button{flex:none;height:34px;padding:0 14px;border-radius:var(--r-ctl);background:var(--tint-c);color:var(--on-tint);font-weight:600;font-size:.8125rem}
 .anim .app-avviso{animation:appAvviso .35s var(--ease) both}
 @keyframes appAvviso{from{opacity:0;transform:translate(-50%,-8px)}}
-.app-tira{position:fixed;z-index:61;left:50%;top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:8px;
-  padding:8px 16px 8px 12px;border-radius:999px;box-shadow:var(--sh-f);font-size:.8125rem;font-weight:600;color:var(--ink);white-space:nowrap;
-  transform:translate(-50%,-140%);opacity:0;pointer-events:none}
-.app-tira svg{width:20px;height:20px;flex:none;color:var(--tint-t);transition:transform .2s var(--ease)}
-.app-tira.pronto svg{transform:rotate(180deg)}
-.app-tira.va{transition:transform .28s var(--ease),opacity .28s var(--ease)}
-.app-tira.carica svg{animation:appGira .8s linear infinite}
+.app-tira{position:fixed;z-index:0;top:0;left:0;right:0;height:0;box-sizing:border-box;padding-top:calc(env(safe-area-inset-top,0px) + 10px);
+  display:flex;align-items:flex-start;justify-content:center;overflow:hidden;pointer-events:none}
+.app-tira-in{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.app-tira-g{opacity:var(--vis,0);transform:scale(calc(.75 + .25 * var(--vis,0)))}
+.app-tira-t,.app-tira-s{opacity:var(--vt,0)}
+.app-tira-g{display:grid;place-items:center;width:28px;height:28px;margin-bottom:2px}
+.app-rot,.app-segno{width:28px;height:28px;display:block}
+.app-rot line{stroke:var(--muted);stroke-width:2.6;stroke-linecap:round;opacity:clamp(0,calc(var(--k,0) - var(--i)),1);transition:opacity .12s linear}
+.app-tira.gira .app-rot line{opacity:calc(.2 + var(--i) * .11);transition:none}
+.app-tira.gira .app-rot{animation:appGira .8s steps(8) infinite}
+.app-segno{fill:none;stroke:var(--tint-t);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:appSegno .32s var(--ease) both}
+.app-segno.no{stroke:var(--muted)}
+.app-tira-t{font-size:.8125rem;font-weight:600;line-height:1.25;color:var(--ink-2)}
+.app-tira-s{font-size:.6875rem;line-height:1.25;color:var(--muted);font-variant-numeric:tabular-nums}
 @keyframes appGira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.app-avviso{animation:none!important}.app-tira,.app-tira svg{transition:none!important;animation:none!important}}
+@keyframes appSegno{from{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.app-avviso{animation:none!important}.app-tira .app-rot,.app-segno,.app-rot line{animation:none!important;transition:none!important}}
