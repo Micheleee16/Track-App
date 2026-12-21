@@ -6,8 +6,9 @@
       (<progetto>/dashboard.html, generata dallo script del progetto) e la mostra così com'è; le immagini del progetto
       (es. le locandine) le scarica il service worker con lo stesso token.
    L'ultima copia resta sul dispositivo (Cache Storage) per aprire l'app subito e anche offline: con la rete si
-   riscarica e, se qualcosa è cambiato, compare al centro il riquadro «Ci sono dati nuovi» (pagina sfocata dietro,
-   «Aggiorna dati» o X per chiuderlo). Lo stesso controllo riparte quando si torna all'app dopo più di un minuto. Tirando giù la pagina dall'alto (o con «Aggiorna ora» in fondo) si
+   riscarica e, se qualcosa è cambiato, la pagina passa da sola ai dati nuovi se non la si sta usando,
+   altrimenti compare al centro il riquadro «Ci sono dati nuovi» (pagina sfocata dietro, «Aggiorna dati» o X).
+   Lo stesso controllo riparte ogni volta che si torna all'app e, a pagina aperta, ogni 5 minuti. Tirando giù la pagina dall'alto (o con «Aggiorna ora» in fondo) si
    riscarica subito: se è cambiato qualcosa la pagina si ricarica con i dati nuovi. «Scollega questo dispositivo»,
    in fondo alla pagina, cancella token, copia e immagini.
    Questo stesso file viene caricato una seconda volta dentro la dashboard scritta nel documento: allora (c'è
@@ -163,6 +164,7 @@
     avviso('Il token non è più valido.', { testo: 'Cambia token', fai: function () { scollega().then(function () { location.reload(); }); } });
   }
   /* con la copia già a schermo: riscarica e avvisa se è cambiato qualcosa */
+  /* novita: la pagina a schermo è più vecchia della copia salvata (dati nuovi non ancora mostrati) */
   var novita = false, ultimoControllo = Date.now();
   function controllaNovita(token, copia) {
     ultimoControllo = Date.now();
@@ -170,9 +172,12 @@
       if (!viva()) { return; }
       var nuova = { quando: Date.now(), testi: testi };
       var salvata = salvaCopia(nuova);
-      if (uguali(testi, copia.testi)) { pie(nuova.quando, false); return; }
+      if (uguali(testi, copia.testi) && !novita) { pie(nuova.quando, false); return; }
       novita = true;
-      salvata.then(avvisoNovita);
+      salvata.then(function () {
+        if (!viva() || occupato) { return; }
+        if (daSola()) { occupato = true; cambia(nuova, false, false); } else { avvisoNovita(); }
+      });
     }, function (e) {
       if (viva() && e && e.tipo === 'token') { tokenScaduto(); }
       /* senza rete resta la copia: lo dice il piè di pagina */
@@ -389,6 +394,24 @@
   var IC_AGG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4.5V11h-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var IC_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   var fermati = [], primaDelBanner = null;
+  /* I dati nuovi si mostrano da soli (voluto dall'utente il 21/12/2026) se la pagina non la si sta usando: non è
+     stata toccata da quando è stata aperta o da quando si è tornati nell'app (o da più di un minuto), è in cima,
+     non ha fogli aperti né un campo in cui si scrive, nessun dito è sullo schermo. Altrimenti il riquadro qui sotto,
+     così la pagina non cambia sotto le dita. La scheda in cui si era resta quella (scriviPagina). */
+  var mosso = 0, daQuando = Date.now(), dita = 0;
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) {
+    document.addEventListener(t, function () { mosso = Date.now(); }, { passive: true, capture: true });
+  });
+  document.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') { mosso = Date.now(); } }, { passive: true, capture: true });
+  document.addEventListener('touchstart', function (ev) { dita = ev.touches.length; }, { passive: true, capture: true });
+  document.addEventListener('touchend', function (ev) { dita = ev.touches.length; }, { passive: true, capture: true });
+  document.addEventListener('touchcancel', function () { dita = 0; }, { passive: true, capture: true });
+  function daSola() {
+    if (occupato || tirando || dita || el('app-novita') || !inCima() || modaleAperta()) { return false; }
+    var f = document.activeElement;
+    if (f && (/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) || f.isContentEditable)) { return false; }
+    return mosso < daQuando || Date.now() - mosso > 60000;
+  }
   function avvisoNovita() {
     if (!viva() || occupato || el('app-novita')) { return; }  /* un aggiornamento in corso li mostra già da sé */
     var a = el('app-avviso'); if (a) { a.hidden = true; }
@@ -515,16 +538,21 @@
     }
     document.addEventListener('touchend', lascia, { passive: true });
     document.addEventListener('touchcancel', lascia, { passive: true });
-    /* tornando all'app dopo più di un minuto: stesso controllo dell'apertura */
-    document.addEventListener('visibilitychange', function () {
+    /* tornando all'app (o, sul computer, alla finestra): stesso controllo dell'apertura, ogni volta; con la pagina
+       aperta e a schermo, di nuovo ogni 5 minuti */
+    function ricontrolla(ritorno) {
       if (document.visibilityState !== 'visible' || occupato) { return; }
+      if (ritorno) { daQuando = Date.now(); }
       if (kitNuovo && inCima() && !modaleAperta()) { passaAllaVersioneNuova(); return; }
       cercaVersione();
-      if (novita || Date.now() - ultimoControllo < 60000) { return; }
+      if (Date.now() - ultimoControllo < 4000) { return; }
       var token = leggi(CHIAVE_TOKEN);
       if (!token) { return; }
-      leggiCopia().then(function (copia) { if (copia) { controllaNovita(token, copia); } });
-    });
+      leggiCopia().then(function (copia) { if (copia && viva()) { controllaNovita(token, copia); } });
+    }
+    document.addEventListener('visibilitychange', function () { ricontrolla(true); });
+    window.addEventListener('focus', function () { ricontrolla(true); });
+    setInterval(function () { if (viva()) { ricontrolla(false); } }, 5 * 60000);
   }
 
   /* ------------------------------------------------------------ dentro la dashboard già scritta */
@@ -550,6 +578,11 @@
       if (fermo) { fermo.parentNode.removeChild(fermo); }
       setTimeout(chiudi, 140);
     }
+    if (st.scheda) {
+      /* dati nuovi mostrati sul posto: si resta nella scheda in cui si era */
+      var sch = el(st.scheda);
+      if (sch && sch.getAttribute('aria-selected') !== 'true') { sch.click(); }
+    }
     if (st.quieto) {
       /* niente animazioni d'ingresso (sono già «finite»); poi tornano quelle normali */
       setTimeout(function () { var q = el('trackapp-quieto'); if (q) { q.parentNode.removeChild(q); } }, 2500);
@@ -567,7 +600,9 @@
     var html = copia.testi.pagina || '';
     var A = opz.app || APP;
     var C = A.comune || '';   /* dove stanno i file comuni (../comune/); vuoto per una configurazione di prima del 19/12/2026 */
-    var stato = JSON.stringify({ app: A, quando: copia.quando, verifica: !!verifica, quieto: !!opz.quieto, aperta: !!opz.aperta }).replace(/</g, '\\u003c');
+    var sel = document.querySelector('.dock[role="tablist"] [aria-selected="true"][id]');   /* la scheda a schermo */
+    var stato = JSON.stringify({ app: A, quando: copia.quando, verifica: !!verifica, quieto: !!opz.quieto, aperta: !!opz.aperta,
+      scheda: sel ? sel.id : null }).replace(/</g, '\\u003c');
     /* il foglio di stile dell'app in fondo alla testa: c'è già al primo disegno */
     var h = html.toLowerCase().lastIndexOf('</head>');
     if (h >= 0) { html = html.slice(0, h) + '<link rel="stylesheet" href="' + esc(C) + 'avvio.css">' + html.slice(h); }

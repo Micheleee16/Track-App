@@ -7,8 +7,9 @@
 //   git worktree add /tmp/vecchia HEAD~1 && PRIMA=/tmp/vecchia node strumenti/prova.js
 //
 // Controlla: schermata d'accesso, token, dashboard mostrata, file comuni presi da comune/, niente errori; il «tira per
-// aggiornare» (dati nuovi mostrati sul posto); l'apertura offline; il riquadro «Ci sono dati nuovi» (X, Esc, Aggiorna) con la copia sul dispositivo; con PRIMA, che la pagina
-// aperta con la versione vecchia passi da sola a quella nuova.
+// aggiornare» (dati nuovi mostrati sul posto); l'apertura offline con la copia sul dispositivo; i dati nuovi mostrati
+// da soli (all'apertura e al ritorno, nella stessa scheda) o, a pagina in uso, il riquadro (X, Esc, Aggiorna); con
+// PRIMA, che la pagina aperta con la versione vecchia passi da sola a quella nuova.
 'use strict';
 const { chromium } = require('playwright');
 const http = require('http');
@@ -32,7 +33,11 @@ const srv = http.createServer((q, r) => {
 
 let giro = 1, offline = false;
 const pagina = () => '<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Prova</title></head><body>' +
-  '<header class="bar" id="bar"><b>Dashboard di prova</b></header><main class="wrap" id="main">' +
+  '<header class="bar" id="bar"><b>Dashboard di prova</b></header>' +
+  '<nav class="dock" role="tablist" style="position:fixed;bottom:0;left:0;right:0;z-index:20"><button role="tab" id="t-a" aria-selected="true">A</button>' +
+  '<button role="tab" id="t-b" aria-selected="false">B</button></nav><script>document.querySelectorAll(\'[role=tab]\').forEach(function (b) {' +
+  'b.addEventListener(\'click\', function () { document.querySelectorAll(\'[role=tab]\').forEach(function (c) { c.setAttribute(\'aria-selected\', c === b); }); }); });</script>' +
+  '<main class="wrap" id="main">' +
   '<p id="giro" data-giro="' + giro + '">Giro ' + giro + '</p>' + '<p style="height:1400px">contenuto finto</p>' +
   '<footer class="pie">Pagina di prova.</footer></main></body></html>';
 
@@ -119,28 +124,48 @@ const pagina = () => '<!doctype html><html lang="it"><head><meta charset="utf-8"
   // prende già i dati nuovi da sé (senza riquadro, ed è giusto così)
   if (!PRIMA) {
   const riquadro = () => p.waitForSelector('#app-novita', { timeout: 10000 }).then(() => true, () => false);
+  const mostra = n => p.waitForFunction(n => { const e = document.getElementById('giro'); return e && e.dataset.giro === String(n) && !document.getElementById('app-novita'); },
+    n, { timeout: 10000 }).then(() => true, () => false);
+  const ritorno = async () => {                        // si esce dall'app e si torna (il controllo è al massimo ogni 4 s)
+    await p.waitForTimeout(4200);
+    await p.evaluate(() => { for (const v of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); } });
+  };
+  // all'apertura, pagina non toccata: i dati nuovi si mostrano da soli, senza riquadro
   giro = 3;
   await p.reload();
-  ok('dati nuovi: compare il riquadro', await riquadro());
-  ok('dati nuovi: la pagina dietro è ferma', await p.evaluate(() => {
+  ok('dati nuovi all\'apertura: si mostrano da soli', await mostra(3));
+  // tornando nell'app: da soli anche lì, e si resta nella scheda in cui si era
+  await p.click('#t-b');
+  giro = 4;
+  await ritorno();
+  ok('dati nuovi tornando nell\'app: da soli, nella stessa scheda', await mostra(4) &&
+    await p.evaluate(() => document.getElementById('t-b').getAttribute('aria-selected') === 'true'));
+  // la pagina è in uso (scesa a metà): riquadro al centro, pagina dietro ferma
+  giro = 5;
+  await p.evaluate(() => window.scrollTo(0, 600));
+  await ritorno();
+  ok('pagina in uso: compare il riquadro', await riquadro());
+  ok('pagina in uso: la pagina dietro è ferma', await p.evaluate(() => {
     const m = document.getElementById('main');
-    return !!m && m.inert && document.activeElement && document.getElementById('app-novita').contains(document.activeElement);
+    return !!m && m.inert && document.getElementById('app-novita').contains(document.activeElement);
   }));
   await p.keyboard.press('Escape');
-  ok('dati nuovi: Esc chiude e la pagina resta com\'era', await p.evaluate(() =>
-    !document.getElementById('app-novita') && !document.getElementById('main').inert) && await giroMostrato() === 2);
-  giro = 4;
-  await p.reload();
+  ok('riquadro: Esc chiude e la pagina resta com\'era', await p.evaluate(() =>
+    !document.getElementById('app-novita') && !document.getElementById('main').inert) && await giroMostrato() === 4);
+  await ritorno();
   await riquadro();
   await p.click('.app-novita-x');
-  ok('dati nuovi: la X chiude', await p.evaluate(() => !document.getElementById('app-novita')));
-  giro = 5;
-  await p.reload();
+  ok('riquadro: la X chiude', await p.evaluate(() => !document.getElementById('app-novita')) && await giroMostrato() === 4);
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await ritorno();
+  ok('dopo la X, tornando nell\'app si mostrano da soli', await mostra(5));
+  giro = 6;
+  await p.evaluate(() => window.scrollTo(0, 600));
+  await ritorno();
   await riquadro();
   await p.click('.app-novita-b');
-  ok('dati nuovi: «Aggiorna dati» li mostra', await p.waitForFunction(() => {
-    const e = document.getElementById('giro'); return e && e.dataset.giro === '5' && !document.getElementById('app-novita');
-  }, null, { timeout: 10000 }).then(() => true, () => false));
+  ok('riquadro: «Aggiorna dati» li mostra', await mostra(6));
   }
 
   const inutili = mancanti.filter(u => !/favicon/.test(u));

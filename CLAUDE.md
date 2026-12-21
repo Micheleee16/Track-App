@@ -14,5 +14,5 @@ Mai CSV, pezzi di dashboard, nomi, importi, note, token o altro che venga dai da
 
 ## Cose da sapere
 - I telefoni con l'app già installata hanno in memoria la versione vecchia: `comune/sw.js` serve ancora i vecchi percorsi (`<app>/avvio.js`, `avvio.css`, `lg.css`, usati fino al 19/12/2026) con i file comuni. Non toglierlo finché non si è certi che nessun telefono abbia più quella versione.
-- Il «tira per aggiornare» (stile Instagram), il riquadro «Ci sono dati nuovi» (al centro, pagina sfocata e ferma, «Aggiorna dati» o X; voluto dall'utente il 21/12/2026), il cambio di versione senza ricaricare e la copia offline sono in `comune/avvio.js`; i commenti in testa a ogni file spiegano come funzionano.
+- Il «tira per aggiornare» (stile Instagram), i dati nuovi mostrati da soli se la pagina non è in uso, altrimenti il riquadro «Ci sono dati nuovi» (al centro, pagina sfocata e ferma, «Aggiorna dati» o X; voluto dall'utente il 21/12/2026), il cambio di versione senza ricaricare e la copia offline sono in `comune/avvio.js`; i commenti in testa a ogni file spiegano come funzionano.
 - Tono diretto, in italiano.
