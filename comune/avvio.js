@@ -6,8 +6,8 @@
       (<progetto>/dashboard.html, generata dallo script del progetto) e la mostra così com'è; le immagini del progetto
       (es. le locandine) le scarica il service worker con lo stesso token.
    L'ultima copia resta sul dispositivo (Cache Storage) per aprire l'app subito e anche offline: con la rete si
-   riscarica e, se qualcosa è cambiato, compare «Ci sono dati nuovi · Aggiorna». Lo stesso controllo riparte quando
-   si torna all'app dopo più di un minuto. Tirando giù la pagina dall'alto (o con «Aggiorna ora» in fondo) si
+   riscarica e, se qualcosa è cambiato, compare al centro il riquadro «Ci sono dati nuovi» (pagina sfocata dietro,
+   «Aggiorna dati» o X per chiuderlo). Lo stesso controllo riparte quando si torna all'app dopo più di un minuto. Tirando giù la pagina dall'alto (o con «Aggiorna ora» in fondo) si
    riscarica subito: se è cambiato qualcosa la pagina si ricarica con i dati nuovi. «Scollega questo dispositivo»,
    in fondo alla pagina, cancella token, copia e immagini.
    Questo stesso file viene caricato una seconda volta dentro la dashboard scritta nel documento: allora (c'è
@@ -381,10 +381,65 @@
     });
     cercaVersione();
   }
+  /* Dati nuovi trovati da soli (all'apertura o tornando nell'app): un riquadro al centro dello schermo, con la pagina
+     dietro sfocata e ferma finché non si sceglie (voluto dall'utente il 21/12/2026). «Aggiorna dati» mostra subito i
+     dati nuovi (sono già scaricati); la X, o Esc, chiude e lascia la pagina com'è: i dati nuovi restano pronti per il
+     prossimo «tira per aggiornare» o «Aggiorna ora». Tirando giù la pagina il riquadro non compare: lì si è già
+     chiesto di aggiornare e la pagina nuova arriva direttamente. */
+  var IC_AGG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4.5V11h-6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var IC_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var fermati = [], primaDelBanner = null;
   function avvisoNovita() {
-    avviso('Ci sono dati nuovi.', { testo: 'Aggiorna', fai: function () {
+    if (!viva() || occupato || el('app-novita')) { return; }  /* un aggiornamento in corso li mostra già da sé */
+    var a = el('app-avviso'); if (a) { a.hidden = true; }
+    var tocco = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var d = document.createElement('div');
+    d.id = 'app-novita'; d.className = 'app-novita';
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.setAttribute('aria-labelledby', 'app-novita-t'); d.setAttribute('aria-describedby', 'app-novita-s');
+    d.innerHTML = '<div class="app-novita-c" tabindex="-1">' +
+      '<button type="button" class="app-novita-x" aria-label="Chiudi senza aggiornare">' + IC_X + '</button>' +
+      '<span class="app-novita-i">' + IC_AGG + '</span>' +
+      '<h2 id="app-novita-t">Ci sono dati nuovi</h2>' +
+      '<p id="app-novita-s">' + (statoPie ? 'Quella che vedi è la pagina scaricata ' + esc(quando(statoPie.ms)) + '.' : 'Su GitHub c\'è una versione più recente di questa pagina.') + '</p>' +
+      '<button type="button" class="app-novita-b">Aggiorna dati</button>' +
+      '<p class="app-novita-n">Se chiudi, la aggiorni quando vuoi ' + (tocco ? 'tirando giù la pagina.' : 'con «Aggiorna ora» in fondo alla pagina.') + '</p>' +
+      '</div>';
+    /* dietro non si tocca niente: né col dito, né con la tastiera, né con lo scorrimento */
+    fermati = [];
+    for (var n = document.body.firstElementChild; n; n = n.nextElementSibling) {
+      if (/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(n.tagName) || n.inert) { continue; }
+      n.inert = true; n.setAttribute('aria-hidden', 'true'); fermati.push(n);
+    }
+    primaDelBanner = document.activeElement;
+    document.documentElement.classList.add('app-ferma');
+    document.body.appendChild(d);
+    var agg = d.querySelector('.app-novita-b'), x = d.querySelector('.app-novita-x');
+    agg.addEventListener('click', function () {
+      agg.disabled = true; agg.textContent = 'Aggiorno…'; x.disabled = true;
       leggiCopia().then(function (c) { if (c && c.testi && c.testi.pagina) { riscrivi(c, false); } else { ricarica(); } });
-    } });
+    });
+    x.addEventListener('click', chiudiNovita);
+    d.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); if (!x.disabled) { chiudiNovita(); } return; }
+      if (ev.key !== 'Tab') { return; }
+      var primo = x, ultimo = agg, f = document.activeElement;   /* il fuoco gira solo dentro il riquadro */
+      if (ev.shiftKey && (f === primo || f === scheda)) { ev.preventDefault(); ultimo.focus(); }
+      else if (!ev.shiftKey && f === ultimo) { ev.preventDefault(); primo.focus(); }
+    });
+    /* il fuoco va sul riquadro (niente anello sul pulsante col dito); da tastiera Tab porta a X e «Aggiorna dati» */
+    var scheda = d.firstChild;
+    scheda.focus({ preventScroll: true });
+  }
+  function chiudiNovita() {
+    var d = el('app-novita');
+    if (!d) { return; }
+    fermati.forEach(function (n) { n.inert = false; n.removeAttribute('aria-hidden'); });
+    fermati = [];
+    document.documentElement.classList.remove('app-ferma');
+    d.parentNode.removeChild(d);
+    if (primaDelBanner && primaDelBanner.focus && document.contains(primaDelBanner)) { primaDelBanner.focus({ preventScroll: true }); }
+    primaDelBanner = null;
   }
   function modaleAperta() {
     var m = document.querySelectorAll('[aria-modal="true"]');

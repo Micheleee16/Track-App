@@ -39,4 +39,28 @@
   font-size:.75rem;line-height:1.2;color:var(--muted);font-variant-numeric:tabular-nums;opacity:var(--vt,0)}
 .app-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @keyframes appGira{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.app-avviso{animation:none!important}.app-tira .app-rot{animation:none!important}.app-tira-g{transition:none!important}}
+/* riquadro «Ci sono dati nuovi»: al centro, la pagina dietro sfocata e ferma (voluto dall'utente il 21/12/2026) */
+.app-ferma,.app-ferma body{overflow:hidden!important;overscroll-behavior:none}
+.app-novita{position:fixed;inset:0;z-index:90;display:grid;place-items:center;box-sizing:border-box;
+  padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));
+  background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);touch-action:none}
+.app-novita-c{position:relative;width:100%;max-width:360px;box-sizing:border-box;padding:30px 24px 20px;border-radius:28px;text-align:center;
+  background:var(--opaque);color:var(--ink);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.12)}
+.app-novita-c:focus{outline:none}
+.app-novita-i{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:var(--tint-w);color:var(--tint-t)}
+.app-novita-i svg{width:32px;height:32px}
+.app-novita h2{margin:0 0 8px;font-size:1.375rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+#app-novita-s{margin:0 0 22px;color:var(--ink-2);font-size:.9375rem;line-height:1.4}
+.app-novita-b{display:block;width:100%;height:52px;border-radius:var(--r-ctl);background:var(--tint-c);color:var(--on-tint);font-weight:600;font-size:1.0625rem;cursor:pointer}
+.app-novita-b:disabled{opacity:.7;cursor:default}
+.app-novita-n{margin:14px 0 0;color:var(--muted);font-size:.8125rem;line-height:1.35}
+.app-novita-x{position:absolute;top:8px;right:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--ink-2);cursor:pointer}
+.app-novita-x::before{content:'';position:absolute;inset:7px;border-radius:50%;background:var(--wash)}
+.app-novita-x svg{position:relative;width:18px;height:18px}
+.app-novita-x:hover::before{background:var(--fill)}
+.app-novita button:focus-visible{outline:2.5px solid var(--tint);outline-offset:2px}
+.anim .app-novita{animation:appVelo .25s ease both}
+.anim .app-novita-c{animation:appRiquadro .4s var(--spring,var(--ease)) both}
+@keyframes appVelo{from{opacity:0}}
+@keyframes appRiquadro{from{opacity:0;transform:scale(.92)}}
+@media (prefers-reduced-motion:reduce){.app-avviso{animation:none!important}.app-novita,.app-novita-c{animation:none!important}.app-tira .app-rot{animation:none!important}.app-tira-g{transition:none!important}}

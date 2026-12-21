@@ -7,7 +7,7 @@
 //   git worktree add /tmp/vecchia HEAD~1 && PRIMA=/tmp/vecchia node strumenti/prova.js
 //
 // Controlla: schermata d'accesso, token, dashboard mostrata, file comuni presi da comune/, niente errori; il «tira per
-// aggiornare» (dati nuovi mostrati sul posto); l'apertura offline con la copia sul dispositivo; con PRIMA, che la pagina
+// aggiornare» (dati nuovi mostrati sul posto); l'apertura offline; il riquadro «Ci sono dati nuovi» (X, Esc, Aggiorna) con la copia sul dispositivo; con PRIMA, che la pagina
 // aperta con la versione vecchia passi da sola a quella nuova.
 'use strict';
 const { chromium } = require('playwright');
@@ -112,6 +112,36 @@ const pagina = () => '<!doctype html><html lang="it"><head><meta charset="utf-8"
     null, { timeout: 10000 }).then(() => true, () => false);
   ok('offline: si apre con l\'ultima copia', copia);
   await ctx.setOffline(false);
+  offline = false;
+
+  // dati nuovi trovati da soli all'apertura: riquadro al centro, pagina dietro ferma; la X chiude senza aggiornare,
+  // «Aggiorna dati» mostra i dati nuovi. Non con PRIMA: lì, appena aperta, la pagina passa alla versione nuova e
+  // prende già i dati nuovi da sé (senza riquadro, ed è giusto così)
+  if (!PRIMA) {
+  const riquadro = () => p.waitForSelector('#app-novita', { timeout: 10000 }).then(() => true, () => false);
+  giro = 3;
+  await p.reload();
+  ok('dati nuovi: compare il riquadro', await riquadro());
+  ok('dati nuovi: la pagina dietro è ferma', await p.evaluate(() => {
+    const m = document.getElementById('main');
+    return !!m && m.inert && document.activeElement && document.getElementById('app-novita').contains(document.activeElement);
+  }));
+  await p.keyboard.press('Escape');
+  ok('dati nuovi: Esc chiude e la pagina resta com\'era', await p.evaluate(() =>
+    !document.getElementById('app-novita') && !document.getElementById('main').inert) && await giroMostrato() === 2);
+  giro = 4;
+  await p.reload();
+  await riquadro();
+  await p.click('.app-novita-x');
+  ok('dati nuovi: la X chiude', await p.evaluate(() => !document.getElementById('app-novita')));
+  giro = 5;
+  await p.reload();
+  await riquadro();
+  await p.click('.app-novita-b');
+  ok('dati nuovi: «Aggiorna dati» li mostra', await p.waitForFunction(() => {
+    const e = document.getElementById('giro'); return e && e.dataset.giro === '5' && !document.getElementById('app-novita');
+  }, null, { timeout: 10000 }).then(() => true, () => false));
+  }
 
   const inutili = mancanti.filter(u => !/favicon/.test(u));
   ok('nessun file mancante sul sito', !inutili.length, inutili.join(' '));

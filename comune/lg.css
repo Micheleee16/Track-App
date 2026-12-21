@@ -152,7 +152,8 @@ body:has(.dock.alto) .bar.titolata .brand{max-width:calc(min(100vw - 32px,1120px
 .vuoto-m{display:flex;align-items:center;flex-wrap:wrap;gap:6px;width:100%;padding:12px 16px;border-radius:var(--r-item);color:var(--ink-2);font-size:.875rem;background:var(--wash)}
 .hint{font-size:.8125rem;color:var(--muted)}
 .pie{text-align:center;font-size:.75rem;color:var(--faint);padding:8px 12px 0}
-.link{color:var(--tint-t);font-weight:600;font-size:.875rem;min-height:32px;padding:0 4px}
+.link{color:var(--tint-t);font-weight:600;font-size:.875rem;min-height:32px;padding:0 4px;position:relative}
+.link::after{content:'';position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)} /* area da toccare di 44 px anche se il link è basso */
 .link:active{opacity:.6}
 .meter{display:block;height:8px;border-radius:99px;background:var(--wash);overflow:hidden}
 .meter i{display:block;height:100%;width:var(--w,0);border-radius:99px;background:var(--tint);transition:width .9s var(--spring)}
