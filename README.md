@@ -17,6 +17,7 @@ Questo repository è **pubblico** e contiene **solo il guscio** delle app: HTML,
 | Patrimonio | <https://micheleee16.github.io/Track-App/patrimoniotrack/> |
 | Bollette | <https://micheleee16.github.io/Track-App/bollettetrack/> |
 | Film e Serie | <https://micheleee16.github.io/Track-App/cinetrack/> |
+| Ricorrenze | <https://micheleee16.github.io/Track-App/ricorrenzetrack/> |
 
 Sull'iPhone: apri l'indirizzo in Safari → Condividi → «Aggiungi alla schermata Home». Lo stesso token va bene per tutte le app.
 
