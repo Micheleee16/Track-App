@@ -1,7 +1,7 @@
 {
- "name": "Bollette",
- "short_name": "Bollette",
- "description": "Le bollette di casa: spesa per mese, consumi, fornitori e scadenze.",
+ "name": "Casa",
+ "short_name": "Casa",
+ "description": "La casa: giorni al rogito, cose da fare, spese, mutuo e bollette.",
  "lang": "it",
  "id": "./",
  "start_url": "./",
@@ -9,7 +9,7 @@
  "display": "standalone",
  "orientation": "portrait",
  "background_color": "#f2f2f7",
- "theme_color": "#f2b200",
+ "theme_color": "#a2845e",
  "icons": [
   {
    "src": "icona-192.png",

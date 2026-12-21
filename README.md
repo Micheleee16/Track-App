@@ -15,7 +15,7 @@ Questo repository è **pubblico** e contiene **solo il guscio** delle app: HTML,
 | PayTrack | <https://micheleee16.github.io/Track-App/paytrack/> |
 | Matrimonio | <https://micheleee16.github.io/Track-App/weddingtrack/> |
 | Patrimonio | <https://micheleee16.github.io/Track-App/patrimoniotrack/> |
-| Bollette | <https://micheleee16.github.io/Track-App/bollettetrack/> |
+| Casa | <https://micheleee16.github.io/Track-App/casatrack/> |
 | Film e Serie | <https://micheleee16.github.io/Track-App/cinetrack/> |
 | Ricorrenze | <https://micheleee16.github.io/Track-App/ricorrenzetrack/> |
 
