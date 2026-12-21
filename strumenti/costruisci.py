@@ -188,20 +188,71 @@ def costruisci(progetto, cfg, out):
     print("costruita %s (versione %s) in %s" % (progetto, versione, dest))
 
 
+INDICE_CSS = (
+    ":root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#000;--muted:#6c6c70;--line:rgba(60,60,67,.12);"
+    "--sh:0 1px 2px rgba(0,0,0,.06);--sh-h:0 10px 28px rgba(0,0,0,.10);--focus:#007aff}"
+    "@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--muted:#98989f;--line:rgba(84,84,88,.5);"
+    "--sh:none;--sh-h:0 10px 28px rgba(0,0,0,.5);--focus:#0a84ff}}"
+    "*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}"
+    "body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);"
+    "font:17px/1.35 -apple-system,BlinkMacSystemFont,\"SF Pro Text\",\"Segoe UI\",Roboto,sans-serif;-webkit-font-smoothing:antialiased}"
+    "main{max-width:520px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px))"
+    " calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}"
+    "header{margin:0 6px 26px}"
+    "#oggi{margin:0;min-height:1.2em;font-size:.8125rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}"
+    "h1{margin:2px 0 0;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;line-height:1.1}"
+    "ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 6px}"
+    "a{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px;padding:6px 2px 4px;border-radius:18px;"
+    "color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}"
+    "img{display:block;flex:none;width:64px;height:64px;border-radius:22.5%;box-shadow:0 1px 4px rgba(0,0,0,.14);transition:transform .15s ease}"
+    "a:active img{transform:scale(.92)}"
+    ".n{max-width:100%;font-size:.75rem;font-weight:500;line-height:1.2;text-align:center;"
+    "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}"
+    ".d{display:none}"
+    "a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}"
+    "@media (min-width:760px){"
+    "body{display:flex;align-items:center}"
+    "main{width:100%;max-width:1240px;padding:48px 40px}"
+    "header{margin:0 4px 28px}h1{font-size:2.75rem}#oggi{font-size:.875rem}"
+    "ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}"
+    "a{align-items:flex-start;gap:0;height:100%;padding:20px 20px 22px;background:var(--card);border:1px solid var(--line);"
+    "border-radius:22px;box-shadow:var(--sh);transition:transform .2s ease,box-shadow .2s ease}"
+    "a:hover{transform:translateY(-3px);box-shadow:var(--sh-h)}a:active img{transform:none}"
+    "img{width:56px;height:56px;margin:0 0 14px}"
+    ".n{display:block;font-size:1.0625rem;font-weight:600;text-align:left}"
+    ".d{display:block;margin-top:4px;font-size:.875rem;line-height:1.4;color:var(--muted)}}"
+    "@media (min-width:1100px){ul{grid-template-columns:repeat(5,minmax(0,1fr))}}"
+    "@media (min-width:1600px){main{max-width:1500px}h1{font-size:3.25rem}#oggi{font-size:.9375rem}header{margin-bottom:34px}"
+    "ul{gap:20px}a{padding:26px 24px 28px;border-radius:26px}img{width:68px;height:68px;margin-bottom:18px}"
+    ".n{font-size:1.25rem}.d{font-size:.9375rem}}"
+    "@media (prefers-reduced-motion:reduce){a,img{transition:none!important}a:hover{transform:none}a:active img{transform:none}}"
+)
+
+
 def indice(out):
-    """La pagina iniziale del sito: l'elenco delle app costruite (nessun dato)."""
-    voci = []
-    for m in sorted(out.glob("*/manifest.webmanifest")):
+    """La pagina iniziale del sito: le app costruite, con icona, nome e descrizione da app.json (nessun dato).
+    Sul telefono una griglia di icone come la schermata Home; sul computer schede con la descrizione, tutte a
+    schermo senza scorrere (voluto dall'utente il 21/12/2026)."""
+    conf = json.loads((SITO / "app.json").read_text(encoding="utf-8"))
+    app = []
+    for m in out.glob("*/manifest.webmanifest"):
         d = json.loads(m.read_text(encoding="utf-8"))
-        voci.append('<li><a href="%s/"><img src="%s/icona-192.png" alt="" width="48" height="48"><span>%s</span></a></li>' % (
-            m.parent.name, m.parent.name, html.escape(d["name"])))
+        c = conf.get(m.parent.name) if isinstance(conf.get(m.parent.name), dict) else {}
+        app.append((d["name"], m.parent.name, c.get("descrizione", "")))
+    app.sort(key=lambda a: a[0].casefold())
+    voci = "".join(
+        '<li><a href="%s/"><img src="%s/icona-192.png" alt="" width="64" height="64"><span class="n">%s</span>'
+        '<span class="d">%s</span></a></li>' % (cart, cart, html.escape(nome), html.escape(descr))
+        for nome, cart, descr in app)
     (out / "index.html").write_text(
-        '<!doctype html>\n<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-        '<meta name="robots" content="noindex,nofollow"><title>Tracker</title><style>:root{color-scheme:light dark}'
-        'body{margin:0;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:Canvas;color:CanvasText}'
-        'main{max-width:480px;margin:0 auto;padding:32px 20px}h1{font-size:1.75rem;margin:0 0 20px}ul{list-style:none;margin:0;padding:0}'
-        'li a{display:flex;align-items:center;gap:14px;padding:12px 0;color:inherit;text-decoration:none;font-weight:600}'
-        'img{border-radius:11px}</style></head><body><main><h1>Tracker</h1><ul>%s</ul></main></body></html>\n' % "".join(voci),
+        '<!doctype html>\n<html lang="it"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+        '<meta name="robots" content="noindex,nofollow">'
+        '<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">'
+        '<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">'
+        '<title>Tracker</title><style>%s</style></head><body><main><header><p id="oggi"></p><h1>Tracker</h1></header>'
+        '<ul>%s</ul></main><script>try{document.getElementById("oggi").textContent=new Date().toLocaleDateString("it-IT",'
+        '{weekday:"long",day:"numeric",month:"long"})}catch(e){}</script></body></html>\n' % (INDICE_CSS, voci),
         encoding="utf-8")
     (out / ".nojekyll").write_text("")
 
