@@ -221,7 +221,8 @@ INDICE_CSS = (
     "img{width:56px;height:56px;margin:0 0 14px}"
     ".n{display:block;font-size:1.0625rem;font-weight:600;text-align:left}"
     ".d{display:block;margin-top:4px;font-size:.875rem;line-height:1.4;color:var(--muted)}}"
-    "@media (min-width:1100px){ul{grid-template-columns:repeat(5,minmax(0,1fr))}}"
+    "@media (min-width:1100px){ul{grid-template-columns:repeat(6,minmax(0,1fr))}a{padding:18px 18px 20px}}"
+    "@media (min-width:760px) and (max-height:760px){main{padding-top:28px;padding-bottom:28px}header{margin-bottom:18px}h1{font-size:2.25rem}}"
     "@media (min-width:1600px){main{max-width:1500px}h1{font-size:3.25rem}#oggi{font-size:.9375rem}header{margin-bottom:34px}"
     "ul{gap:20px}a{padding:26px 24px 28px;border-radius:26px}img{width:68px;height:68px;margin-bottom:18px}"
     ".n{font-size:1.25rem}.d{font-size:.9375rem}}"
@@ -239,7 +240,8 @@ def indice(out):
         d = json.loads(m.read_text(encoding="utf-8"))
         c = conf.get(m.parent.name) if isinstance(conf.get(m.parent.name), dict) else {}
         app.append((d["name"], m.parent.name, c.get("descrizione", "")))
-    app.sort(key=lambda a: a[0].casefold())
+    testa = {k for k, v in conf.items() if isinstance(v, dict) and v.get("in_testa")}
+    app.sort(key=lambda a: (a[1] not in testa, a[0].casefold()))   # Track (il cruscotto) per prima, poi in ordine
     voci = "".join(
         '<li><a href="%s/"><img src="%s/icona-192.png" alt="" width="64" height="64"><span class="n">%s</span>'
         '<span class="d">%s</span></a></li>' % (cart, cart, html.escape(nome), html.escape(descr))
@@ -268,6 +270,16 @@ def aggiorna_lg():
         sys.exit("manca comune/lg.css e non trovo ../Track/kit/lg.css da cui copiarlo")
 
 
+def controlla_tutte(pagine):
+    """Ogni app finisce nella schermata con le icone di tutte le app (regola dell'utente del 22/12/2026): se ../Track
+    c'è, ogni sua cartella con una dashboard.html deve avere la sua voce in app.json."""
+    if not TRACK.is_dir():
+        return
+    mancano = sorted(p.parent.name for p in TRACK.glob("*/dashboard.html") if p.parent.name not in pagine)
+    if mancano:
+        sys.exit("ERRORE: app di Track senza voce in app.json (e quindi senza icona): %s" % ", ".join(mancano))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Costruisce le app (PWA) di Track-App")
     p.add_argument("progetti", nargs="+", help="una o più app (come in app.json), o «tutti»")
@@ -277,6 +289,7 @@ def main(argv=None):
     for nome in progetti:
         if nome not in pagine:
             sys.exit("app sconosciuta (manca in app.json): %s" % nome)
+    controlla_tutte(pagine)
     aggiorna_lg()
     for nome in progetti:
         costruisci(nome, pagine[nome], SITO)

@@ -18,6 +18,7 @@ Questo repository è **pubblico** e contiene **solo il guscio** delle app: HTML,
 | Casa | <https://micheleee16.github.io/Track-App/casatrack/> |
 | Film e Serie | <https://micheleee16.github.io/Track-App/cinetrack/> |
 | Ricorrenze | <https://micheleee16.github.io/Track-App/ricorrenzetrack/> |
+| Track (il cruscotto di tutte le app) | <https://micheleee16.github.io/Track-App/cruscottotrack/> |
 
 Sull'iPhone: apri l'indirizzo in Safari → Condividi → «Aggiungi alla schermata Home». Lo stesso token va bene per tutte le app.
 

@@ -9,6 +9,7 @@ Mai CSV, pezzi di dashboard, nomi, importi, note, token o altro che venga dai da
 - Si lavora e si fa push **solo su `main`**, senza pull request se non richieste. Messaggi di commit in italiano con prefisso `App:`.
 - Si modificano a mano solo `comune/avvio.js`, `comune/avvio.css`, `comune/sw.js`, `app.json` e `strumenti/`. Le cartelle delle app, `index.html` e `comune/lg.css` si generano: `python3 strumenti/costruisci.py tutti` dalla radice, con `Track` clonato accanto (`../Track`).
 - Prima del commit: `python3 strumenti/costruisci.py tutti`, poi `node strumenti/prova.js <app>` (almeno `gymtrack` e `cinetrack`, che ha le immagini private). Se cambi `comune/sw.js` o il modo in cui le pagine caricano i file, prova anche il passaggio da una versione vecchia: `PRIMA=<cartella con la versione di prima> node strumenti/prova.js gymtrack` (la cartella si ottiene con `git archive HEAD | tar -x -C <cartella>` prima del commit).
+- **Ogni app finisce nella schermata con le icone di tutte le app** (regola dell'utente del 22/12/2026): la pagina principale (`index.html`) le elenca da sola da `app.json`, con Track (il cruscotto, `in_testa`) per prima; `costruisci.py` si ferma se un'app di Track non ha la sua voce.
 - Un'app nuova: una voce in `app.json` (la chiave è la cartella del progetto in `Track`; colori uguali a `dashboard.css` del progetto), poi ricostruisci. Aggiungi la riga anche alla tabella del `README.md`.
 - Il kit grafico delle dashboard si cambia in `Track/kit/`, non qui: `comune/lg.css` ne è solo la copia per la schermata d'accesso.
 
